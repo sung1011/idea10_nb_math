@@ -24,6 +24,8 @@ import { RANGE_LIMIT, RANGE_MAX, ROUND_SIZE, type Mode, type Op, type Problem } 
 import { isLegacyStickerEmoji, isStickerId, type StickerId } from '../logic/stickerPool'
 import { seesawForDisk, type SeesawPlay } from '../logic/seesawMove'
 import { seesawRight } from '../logic/seesawProblem'
+import { squirrelForDisk, type SquirrelMotion, type SquirrelPlay } from '../logic/squirrelMove'
+import { isSquirrelProblem, type SquirrelProblem } from '../logic/squirrelProblem'
 import { trainForDisk, type TrainMotion, type TrainPlay } from '../logic/trainMove'
 import { isTrainProblem, type TrainProblem } from '../logic/trainProblem'
 
@@ -44,6 +46,8 @@ export type GameView =
   | 'trainComplete'
   | 'croc'
   | 'crocComplete'
+  | 'squirrel'
+  | 'squirrelComplete'
 
 export type PracticeSnapshot = {
   mode: Mode
@@ -70,12 +74,14 @@ export type PlaySnapshot = {
   frog: FrogPlay | null
   train?: TrainPlay | null
   croc?: CrocPlay | null
+  squirrel?: SquirrelPlay | null
   busSticker?: StickerId
   seesawSticker?: StickerId
   bowlSticker?: StickerId
   frogSticker?: StickerId
   trainSticker?: StickerId
   crocSticker?: StickerId
+  squirrelSticker?: StickerId
 }
 
 const ANIMAL_KINDS: AnimalKind[] = ['cat', 'rabbit', 'bear', 'bird', 'frog']
@@ -121,7 +127,9 @@ function isGameView(value: unknown): value is GameView {
     value === 'train' ||
     value === 'trainComplete' ||
     value === 'croc' ||
-    value === 'crocComplete'
+    value === 'crocComplete' ||
+    value === 'squirrel' ||
+    value === 'squirrelComplete'
   )
 }
 
@@ -638,6 +646,50 @@ function parseCroc(raw: unknown): CrocPlay | null {
   })
 }
 
+function parseSquirrelMotion(value: unknown): SquirrelMotion {
+  if (value === 'idle' || value === 'cheer' || value === 'shake') return value
+  return 'idle'
+}
+
+function parseSquirrel(raw: unknown): SquirrelPlay | null {
+  if (raw == null || !isRecord(raw)) return null
+  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+  const problems: SquirrelProblem[] = []
+  for (const item of raw.problems) {
+    if (!isSquirrelProblem(item)) return null
+    problems.push({ ...item })
+  }
+  const settled = raw.settled === true
+  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
+  if (index == null) return null
+  if (typeof raw.input !== 'string' || raw.input.length > 2 || !/^\d*$/.test(raw.input)) return null
+  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
+  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
+  if (!wrongOnce || !hintOnce) return null
+  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
+  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
+  if (firstTryThisRound == null || hintThisRound == null) return null
+  if (raw.accounted !== true && raw.accounted !== false) return null
+  if (raw.locked !== true && raw.locked !== false) return null
+  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
+  return squirrelForDisk({
+    problems,
+    index,
+    input: raw.input,
+    showHint: raw.showHint === true,
+    motion: parseSquirrelMotion(raw.motion),
+    outcome: raw.outcome,
+    moving: raw.moving === true,
+    settled,
+    accounted: raw.accounted,
+    locked: raw.locked,
+    wrongOnce,
+    hintOnce,
+    firstTryThisRound,
+    hintThisRound,
+  })
+}
+
 export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw == null) return null
   if (!isRecord(raw)) return null
@@ -669,6 +721,10 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw.croc != null) {
     croc = parseCroc(raw.croc)
   }
+  let squirrel: SquirrelPlay | null = null
+  if (raw.squirrel != null) {
+    squirrel = parseSquirrel(raw.squirrel)
+  }
   let view = raw.view
   if ((view === 'seesaw' || view === 'seesawComplete') && !seesaw) {
     view = practice.settled ? 'complete' : 'practice'
@@ -685,6 +741,9 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if ((view === 'croc' || view === 'crocComplete') && !croc) {
     view = practice.settled ? 'complete' : 'practice'
   }
+  if ((view === 'squirrel' || view === 'squirrelComplete') && !squirrel) {
+    view = practice.settled ? 'complete' : 'practice'
+  }
   if ((view === 'bus' || view === 'busComplete') && !bus) return null
   if (view === 'complete' && !practice.settled) return null
   if (view === 'busComplete' && bus && !bus.settled) return null
@@ -698,12 +757,15 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (view === 'train' && train?.settled) view = 'trainComplete'
   if (view === 'crocComplete' && croc && !croc.settled) view = 'croc'
   if (view === 'croc' && croc?.settled) view = 'crocComplete'
+  if (view === 'squirrelComplete' && squirrel && !squirrel.settled) view = 'squirrel'
+  if (view === 'squirrel' && squirrel?.settled) view = 'squirrelComplete'
   const busSticker = isStickerId(raw.busSticker) ? raw.busSticker : undefined
   const seesawSticker = isStickerId(raw.seesawSticker) ? raw.seesawSticker : undefined
   const bowlSticker = isStickerId(raw.bowlSticker) ? raw.bowlSticker : undefined
   const frogSticker = isStickerId(raw.frogSticker) ? raw.frogSticker : undefined
   const trainSticker = isStickerId(raw.trainSticker) ? raw.trainSticker : undefined
   const crocSticker = isStickerId(raw.crocSticker) ? raw.crocSticker : undefined
+  const squirrelSticker = isStickerId(raw.squirrelSticker) ? raw.squirrelSticker : undefined
   return {
     view,
     practice,
@@ -713,12 +775,14 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
     frog,
     ...(train ? { train } : {}),
     ...(croc ? { croc } : {}),
+    ...(squirrel ? { squirrel } : {}),
     ...(busSticker ? { busSticker } : {}),
     ...(seesawSticker ? { seesawSticker } : {}),
     ...(bowlSticker ? { bowlSticker } : {}),
     ...(frogSticker ? { frogSticker } : {}),
     ...(trainSticker ? { trainSticker } : {}),
     ...(crocSticker ? { crocSticker } : {}),
+    ...(squirrelSticker ? { squirrelSticker } : {}),
   }
 }
 
@@ -775,7 +839,9 @@ export function gameViewFrom(
     source === 'train' ||
     source === 'trainComplete' ||
     source === 'croc' ||
-    source === 'crocComplete'
+    source === 'crocComplete' ||
+    source === 'squirrel' ||
+    source === 'squirrelComplete'
   ) {
     return source
   }

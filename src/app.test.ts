@@ -38,7 +38,7 @@ function playSwitch(el: HTMLElement) {
 
 function selectPlay(
   el: HTMLElement,
-  kind: 'practice' | 'bus' | 'seesaw' | 'bowl' | 'frog' | 'train' | 'croc',
+  kind: 'practice' | 'bus' | 'seesaw' | 'bowl' | 'frog' | 'train' | 'croc' | 'squirrel',
 ) {
   const sel = playSwitch(el)
   sel.value = kind
@@ -271,6 +271,7 @@ describe('界面响应', () => {
       'frog',
       'train',
       'croc',
+      'squirrel',
       'bus',
     ])
     expect([...home.options].map((item) => item.textContent?.trim())).toEqual([
@@ -280,6 +281,7 @@ describe('界面响应', () => {
       '🐸 青蛙',
       '🚂 小火车',
       '🐊 小鳄鱼',
+      '🐿️ 小松鼠',
       '🚌 坐车',
     ])
     expect(home.options[home.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
@@ -330,6 +332,11 @@ describe('界面响应', () => {
     expect(playSwitch(el).value).toBe('croc')
     expect(el.querySelector('[data-croc-stage]')).toBeTruthy()
     expect(el.querySelectorAll('[data-croc-sign]')).toHaveLength(3)
+    selectPlay(el, 'squirrel')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('squirrel')
+    expect(el.querySelector('[data-squirrel]')).toBeTruthy()
+    expect(el.querySelector('[data-squirrel]')?.getAttribute('data-door')).toBe('closed')
     selectPlay(el, 'bus')
     await nextTick()
     expect(playSwitch(el).value).toBe('bus')

@@ -38,6 +38,9 @@ export type SaveData = {
   crocRoundsCompleted?: number
   crocFirstTryCorrect?: number
   crocHintCount?: number
+  squirrelRoundsCompleted?: number
+  squirrelFirstTryCorrect?: number
+  squirrelHintCount?: number
   stickerBag: StickerId[]
   stickerBagNext: number
   unlockedStickers?: StickerId[]
@@ -138,6 +141,11 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
   const crocRoundsCompleted = rec.crocRoundsCompleted == null ? 0 : nonNegInt(rec.crocRoundsCompleted)
   const crocFirstTryCorrect = rec.crocFirstTryCorrect == null ? 0 : nonNegInt(rec.crocFirstTryCorrect)
   const crocHintCount = rec.crocHintCount == null ? 0 : nonNegInt(rec.crocHintCount)
+  const squirrelRoundsCompleted =
+    rec.squirrelRoundsCompleted == null ? 0 : nonNegInt(rec.squirrelRoundsCompleted)
+  const squirrelFirstTryCorrect =
+    rec.squirrelFirstTryCorrect == null ? 0 : nonNegInt(rec.squirrelFirstTryCorrect)
+  const squirrelHintCount = rec.squirrelHintCount == null ? 0 : nonNegInt(rec.squirrelHintCount)
   const bag = parseStickerBag(rec.stickerBag, rec.stickerBagNext)
   const unlockedStickers = parseUnlockedStickers(rec.unlockedStickers)
   const missedKeys = parseMissedKeys(rec.missedKeys)
@@ -160,7 +168,10 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     trainHintCount == null ||
     crocRoundsCompleted == null ||
     crocFirstTryCorrect == null ||
-    crocHintCount == null
+    crocHintCount == null ||
+    squirrelRoundsCompleted == null ||
+    squirrelFirstTryCorrect == null ||
+    squirrelHintCount == null
   ) {
     return null
   }
@@ -190,6 +201,9 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     ...(crocRoundsCompleted > 0 ? { crocRoundsCompleted } : {}),
     ...(crocFirstTryCorrect > 0 ? { crocFirstTryCorrect } : {}),
     ...(crocHintCount > 0 ? { crocHintCount } : {}),
+    ...(squirrelRoundsCompleted > 0 ? { squirrelRoundsCompleted } : {}),
+    ...(squirrelFirstTryCorrect > 0 ? { squirrelFirstTryCorrect } : {}),
+    ...(squirrelHintCount > 0 ? { squirrelHintCount } : {}),
     stickerBag: bag.order,
     stickerBagNext: bag.next,
     ...(unlockedStickers.length > 0 ? { unlockedStickers } : {}),

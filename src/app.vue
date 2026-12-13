@@ -22,6 +22,8 @@ import parentSettingsView from './views/parentSettingsView.vue'
 import practiceView from './views/practiceView.vue'
 import seesawCompleteView from './views/seesawCompleteView.vue'
 import seesawView from './views/seesawView.vue'
+import squirrelCompleteView from './views/squirrelCompleteView.vue'
+import squirrelView from './views/squirrelView.vue'
 import trainCompleteView from './views/trainCompleteView.vue'
 import trainView from './views/trainView.vue'
 
@@ -47,6 +49,7 @@ const bowlStickerId = computed(() => displayStickerId(state.bowlSticker, true))
 const frogStickerId = computed(() => displayStickerId(state.frogSticker, true))
 const trainStickerId = computed(() => displayStickerId(state.trainSticker, true))
 const crocStickerId = computed(() => displayStickerId(state.crocSticker, true))
+const squirrelStickerId = computed(() => displayStickerId(state.squirrelSticker, true))
 const unlockedList = computed(() =>
   resolveUnlockedStickers({
     saved: state.stats.unlockedStickers,
@@ -60,6 +63,7 @@ const unlockedList = computed(() =>
       state.frogSticker || undefined,
       state.trainSticker || undefined,
       state.crocSticker || undefined,
+      state.squirrelSticker || undefined,
     ],
   }),
 )
@@ -276,6 +280,24 @@ onUnmounted(() => {
       @album="session.openAlbum"
     />
 
+    <squirrel-view
+      v-else-if="state.view === 'squirrel' && state.squirrel"
+      :play="state.squirrel"
+      @digit="session.squirrelTapDigit"
+      @del="session.squirrelTapDelete"
+      @confirm="session.squirrelTapConfirm"
+      @hint="session.squirrelToggleHint"
+      @speak="session.squirrelSpeak"
+    />
+
+    <squirrel-complete-view
+      v-else-if="state.view === 'squirrelComplete'"
+      :sticker-id="squirrelStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherSquirrel"
+      @album="session.openAlbum"
+    />
+
     <parent-settings-view
       v-else-if="state.view === 'settings'"
       :mode="state.mode"
@@ -303,6 +325,9 @@ onUnmounted(() => {
       :croc-rounds-completed="state.stats.crocRoundsCompleted ?? 0"
       :croc-first-try-correct="state.stats.crocFirstTryCorrect ?? 0"
       :croc-hint-count="state.stats.crocHintCount ?? 0"
+      :squirrel-rounds-completed="state.stats.squirrelRoundsCompleted ?? 0"
+      :squirrel-first-try-correct="state.stats.squirrelFirstTryCorrect ?? 0"
+      :squirrel-hint-count="state.stats.squirrelHintCount ?? 0"
       :storage-message="state.storageMessage"
       :reset-confirming="state.resetConfirming"
       :build-version="versions.buildVersion"

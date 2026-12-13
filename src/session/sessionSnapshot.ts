@@ -5,6 +5,13 @@ import { makeCrocRound } from '../logic/crocProblem'
 import { frogForDisk, hasFrogProgress, type FrogPlay } from '../logic/frogMove'
 import { makeNoZeroRound, normalizeRange, ROUND_SIZE, type Mode, type Problem } from '../logic/makeProblem'
 import { hasSeesawProgress, seesawForDisk, type SeesawPlay } from '../logic/seesawMove'
+import {
+  createSquirrelPlay,
+  hasSquirrelProgress,
+  squirrelForDisk,
+  type SquirrelPlay,
+} from '../logic/squirrelMove'
+import { makeSquirrelRound } from '../logic/squirrelProblem'
 import { isStickerId, type StickerBag, type StickerId } from '../logic/stickerPool'
 import { hasTrainProgress, trainForDisk, type TrainPlay } from '../logic/trainMove'
 import { STORAGE_VERSION, type SaveData } from '../storage/appStorage'
@@ -32,6 +39,8 @@ export type View =
   | 'trainComplete'
   | 'croc'
   | 'crocComplete'
+  | 'squirrel'
+  | 'squirrelComplete'
 
 export type AppState = {
   view: View
@@ -62,6 +71,7 @@ export type AppState = {
   frogSticker: StickerId | ''
   trainSticker: StickerId | ''
   crocSticker: StickerId | ''
+  squirrelSticker: StickerId | ''
   stickerBag: StickerBag
   bus: BusPlay | null
   seesaw: SeesawPlay | null
@@ -69,6 +79,7 @@ export type AppState = {
   frog: FrogPlay | null
   train: TrainPlay | null
   croc: CrocPlay | null
+  squirrel: SquirrelPlay | null
 }
 
 export function hasRoundProgress(state: AppState): boolean {
@@ -91,7 +102,8 @@ export function hasBusyProgress(state: AppState): boolean {
     hasBowlProgress(state.bowl) ||
     hasFrogProgress(state.frog) ||
     hasTrainProgress(state.train) ||
-    hasCrocProgress(state.croc)
+    hasCrocProgress(state.croc) ||
+    hasSquirrelProgress(state.squirrel)
   )
 }
 
@@ -111,7 +123,8 @@ export function totalCompletedRounds(stats: SaveData): number {
     (stats.bowlRoundsCompleted ?? 0) +
     (stats.frogRoundsCompleted ?? 0) +
     (stats.trainRoundsCompleted ?? 0) +
-    (stats.crocRoundsCompleted ?? 0)
+    (stats.crocRoundsCompleted ?? 0) +
+    (stats.squirrelRoundsCompleted ?? 0)
   )
 }
 
@@ -122,6 +135,9 @@ export function statsOnly(data: SaveData): SaveData {
   const crocRounds = data.crocRoundsCompleted ?? 0
   const crocFirst = data.crocFirstTryCorrect ?? 0
   const crocHints = data.crocHintCount ?? 0
+  const squirrelRounds = data.squirrelRoundsCompleted ?? 0
+  const squirrelFirst = data.squirrelFirstTryCorrect ?? 0
+  const squirrelHints = data.squirrelHintCount ?? 0
   return {
     version: STORAGE_VERSION,
     mode: data.mode,
@@ -149,6 +165,9 @@ export function statsOnly(data: SaveData): SaveData {
     ...(crocRounds > 0 ? { crocRoundsCompleted: crocRounds } : {}),
     ...(crocFirst > 0 ? { crocFirstTryCorrect: crocFirst } : {}),
     ...(crocHints > 0 ? { crocHintCount: crocHints } : {}),
+    ...(squirrelRounds > 0 ? { squirrelRoundsCompleted: squirrelRounds } : {}),
+    ...(squirrelFirst > 0 ? { squirrelFirstTryCorrect: squirrelFirst } : {}),
+    ...(squirrelHints > 0 ? { squirrelHintCount: squirrelHints } : {}),
     stickerBag: data.stickerBag ?? [],
     stickerBagNext: data.stickerBagNext ?? 0,
     ...(data.unlockedStickers && data.unlockedStickers.length > 0
@@ -177,13 +196,21 @@ export function buildPlaySnapshot(
         ? 'bowl'
         : pendingMode && (opened === 'crocComplete' || opened === 'croc')
           ? 'croc'
-          : state.view,
-    pendingMode && (opened === 'complete' || opened === 'bowlComplete' || opened === 'crocComplete')
+          : pendingMode && (opened === 'squirrelComplete' || opened === 'squirrel')
+            ? 'squirrel'
+            : state.view,
+    pendingMode &&
+      (opened === 'complete' ||
+        opened === 'bowlComplete' ||
+        opened === 'crocComplete' ||
+        opened === 'squirrelComplete')
       ? opened === 'bowlComplete'
         ? 'bowl'
         : opened === 'crocComplete'
           ? 'croc'
-          : 'practice'
+          : opened === 'squirrelComplete'
+            ? 'squirrel'
+            : 'practice'
       : opened,
     pendingMode ? false : state.settled,
   )
@@ -207,6 +234,13 @@ export function buildPlaySnapshot(
     : state.croc
       ? crocForDisk(state.croc)
       : null
+  const squirrel = pendingMode
+    ? state.squirrel
+      ? createSquirrelPlay(makeSquirrelRound(state.mode, rng))
+      : null
+    : state.squirrel
+      ? squirrelForDisk(state.squirrel)
+      : null
   return {
     view,
     practice,
@@ -216,11 +250,13 @@ export function buildPlaySnapshot(
     frog,
     ...(train ? { train } : {}),
     ...(croc ? { croc } : {}),
+    ...(squirrel ? { squirrel } : {}),
     ...(isStickerId(state.busSticker) ? { busSticker: state.busSticker } : {}),
     ...(isStickerId(state.seesawSticker) ? { seesawSticker: state.seesawSticker } : {}),
     ...(isStickerId(state.bowlSticker) ? { bowlSticker: state.bowlSticker } : {}),
     ...(isStickerId(state.frogSticker) ? { frogSticker: state.frogSticker } : {}),
     ...(isStickerId(state.trainSticker) ? { trainSticker: state.trainSticker } : {}),
     ...(isStickerId(state.crocSticker) ? { crocSticker: state.crocSticker } : {}),
+    ...(isStickerId(state.squirrelSticker) ? { squirrelSticker: state.squirrelSticker } : {}),
   }
 }

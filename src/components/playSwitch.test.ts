@@ -31,6 +31,7 @@ describe('玩法下拉', () => {
       'frog',
       'train',
       'croc',
+      'squirrel',
       'bus',
     ])
     expect([...select.options].map((item) => item.textContent?.trim())).toEqual([
@@ -40,6 +41,7 @@ describe('玩法下拉', () => {
       '🐸 青蛙',
       '🚂 小火车',
       '🐊 小鳄鱼',
+      '🐿️ 小松鼠',
       '🚌 坐车',
     ])
     expect(select.value).toBe('practice')
@@ -53,6 +55,7 @@ describe('玩法下拉', () => {
       ['frog', '🐸 青蛙'],
       ['train', '🚂 小火车'],
       ['croc', '🐊 小鳄鱼'],
+      ['squirrel', '🐿️ 小松鼠'],
     ] as const) {
       const mounted = mountSwitch(kind)
       const sel = mounted.el.querySelector('[data-play-switch]') as HTMLSelectElement

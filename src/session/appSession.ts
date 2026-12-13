@@ -92,6 +92,20 @@ import {
 import { seesawTarget } from '../logic/seesawProblem'
 import { createSoundPlayer, type SoundPlayer } from '../logic/soundEffects'
 import {
+  arriveSquirrelNext,
+  confirmSquirrel,
+  createSquirrelPlay,
+  currentSquirrelProblem,
+  restoreSquirrel,
+  SQUIRREL_CHEER_MS,
+  SQUIRREL_SHAKE_MS,
+  tapSquirrelDelete,
+  tapSquirrelDigit,
+  toggleSquirrelHint,
+  type SquirrelPlay,
+} from '../logic/squirrelMove'
+import { makeSquirrelRound } from '../logic/squirrelProblem'
+import {
   DEFAULT_STICKER_ID,
   LEGACY_STICKER_EMOJIS,
   dealSticker,
@@ -159,6 +173,8 @@ export {
   TRAIN_HOLD_MS,
   CROC_CHOMP_MS,
   CROC_SHAKE_MS,
+  SQUIRREL_CHEER_MS,
+  SQUIRREL_SHAKE_MS,
 }
 
 export function createAppSession(
@@ -189,6 +205,7 @@ export function createAppSession(
   let frogTimer = 0
   let trainTimer = 0
   let crocTimer = 0
+  let squirrelTimer = 0
   let hydrated = false
   const synthOf = () =>
     options.synth !== undefined
@@ -224,6 +241,7 @@ export function createAppSession(
     frogSticker: '',
     trainSticker: '',
     crocSticker: '',
+    squirrelSticker: '',
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
     bus: null,
     seesaw: null,
@@ -231,6 +249,7 @@ export function createAppSession(
     frog: null,
     train: null,
     croc: null,
+    squirrel: null,
   })
 
   const sound =
@@ -275,6 +294,13 @@ export function createAppSession(
     if (crocTimer) {
       cancelDelay(crocTimer)
       crocTimer = 0
+    }
+  }
+
+  function clearSquirrelTimer() {
+    if (squirrelTimer) {
+      cancelDelay(squirrelTimer)
+      squirrelTimer = 0
     }
   }
 
@@ -364,6 +390,7 @@ export function createAppSession(
         state.frogSticker || undefined,
         state.trainSticker || undefined,
         state.crocSticker || undefined,
+        state.squirrelSticker || undefined,
       ],
     })
   }
@@ -687,6 +714,48 @@ export function createAppSession(
     persistAll()
   }
 
+  function finishSquirrel() {
+    const play = state.squirrel
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.squirrelSticker = id
+    state.view = 'squirrelComplete'
+    persistAll({
+      ...state.stats,
+      squirrelRoundsCompleted: (state.stats.squirrelRoundsCompleted ?? 0) + 1,
+      squirrelFirstTryCorrect: (state.stats.squirrelFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      squirrelHintCount: (state.stats.squirrelHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushSquirrelMove() {
+    const play = state.squirrel
+    if (!play?.moving) {
+      clearSquirrelTimer()
+      return
+    }
+    clearSquirrelTimer()
+    if (play.outcome === 'correct' || play.motion === 'cheer') {
+      const next = arriveSquirrelNext(play)
+      if (next === 'done') finishSquirrel()
+      else persistAll()
+      return
+    }
+    restoreSquirrel(play)
+    persistAll()
+  }
+
+  function startSquirrel() {
+    clearSquirrelTimer()
+    state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng))
+    state.squirrelSticker = ''
+    cancelSpeech()
+    state.view = 'squirrel'
+    persistAll()
+  }
+
   if (loaded.data.play) {
     applyPractice(loaded.data.play.practice)
     state.bus = loaded.data.play.bus
@@ -695,12 +764,14 @@ export function createAppSession(
     state.frog = loaded.data.play.frog
     state.train = loaded.data.play.train ?? null
     state.croc = loaded.data.play.croc ?? null
+    state.squirrel = loaded.data.play.squirrel ?? null
     state.busSticker = loaded.data.play.busSticker ?? ''
     state.seesawSticker = loaded.data.play.seesawSticker ?? ''
     state.bowlSticker = loaded.data.play.bowlSticker ?? ''
     state.frogSticker = loaded.data.play.frogSticker ?? ''
     state.trainSticker = loaded.data.play.trainSticker ?? ''
     state.crocSticker = loaded.data.play.crocSticker ?? ''
+    state.squirrelSticker = loaded.data.play.squirrelSticker ?? ''
     state.view = loaded.data.play.view
   } else {
     startRound(state.mode)
@@ -712,6 +783,7 @@ export function createAppSession(
   if (state.frog?.settled && !state.frog.accounted) finishFrog()
   if (state.train?.settled && !state.train.accounted) finishTrain()
   if (state.croc?.settled && !state.croc.accounted) finishCroc()
+  if (state.squirrel?.settled && !state.squirrel.accounted) finishSquirrel()
 
   function tapDigit(digit: string) {
     if (state.view !== 'practice' || state.locked || state.settled) return
@@ -802,6 +874,7 @@ export function createAppSession(
     flushFrogMove()
     flushTrainMove()
     flushCrocMove()
+    flushSquirrelMove()
   }
 
   function openSettings() {
@@ -833,6 +906,11 @@ export function createAppSession(
         state.croc = createCrocPlay(makeCrocRound(state.mode, rng))
         state.crocSticker = ''
       }
+      clearSquirrelTimer()
+      if (state.squirrel) {
+        state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng))
+        state.squirrelSticker = ''
+      }
       startRound(state.mode)
       if (
         openedView === 'bus' ||
@@ -859,6 +937,11 @@ export function createAppSession(
         persistAll()
         return
       }
+      if (openedView === 'squirrel' || openedView === 'squirrelComplete') {
+        state.view = 'squirrel'
+        persistAll()
+        return
+      }
       return
     }
     if (
@@ -873,7 +956,9 @@ export function createAppSession(
       openedView === 'train' ||
       openedView === 'trainComplete' ||
       openedView === 'croc' ||
-      openedView === 'crocComplete'
+      openedView === 'crocComplete' ||
+      openedView === 'squirrel' ||
+      openedView === 'squirrelComplete'
     ) {
       state.view = openedView
       persistAll()
@@ -1002,6 +1087,22 @@ export function createAppSession(
     persistAll()
   }
 
+  function openSquirrel() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.squirrel?.settled) {
+      state.view = 'squirrelComplete'
+      persistAll()
+      return
+    }
+    if (!state.squirrel) {
+      startSquirrel()
+      return
+    }
+    state.view = 'squirrel'
+    persistAll()
+  }
+
   function switchPlay(kind: PlayKind) {
     if (playKindOf(state.view) === kind) return
     if (kind === 'practice') openPractice()
@@ -1010,6 +1111,7 @@ export function createAppSession(
     else if (kind === 'bowl') openBowl()
     else if (kind === 'train') openTrain()
     else if (kind === 'croc') openCroc()
+    else if (kind === 'squirrel') openSquirrel()
     else openFrog()
   }
 
@@ -1029,6 +1131,12 @@ export function createAppSession(
     if (state.view !== 'crocComplete') return
     state.albumOpen = false
     startCroc()
+  }
+
+  function anotherSquirrel() {
+    if (state.view !== 'squirrelComplete') return
+    state.albumOpen = false
+    startSquirrel()
   }
 
   function anotherBus() {
@@ -1071,6 +1179,7 @@ export function createAppSession(
     clearFrogTimer()
     clearTrainTimer()
     clearCrocTimer()
+    clearSquirrelTimer()
     state.writable = true
     state.storageMessage = ''
     state.stats = { ...DEFAULT_SAVE }
@@ -1084,6 +1193,7 @@ export function createAppSession(
     state.frogSticker = ''
     state.trainSticker = ''
     state.crocSticker = ''
+    state.squirrelSticker = ''
     state.stickerEmoji = STICKERS[0]
     state.bus = null
     state.seesaw = null
@@ -1091,6 +1201,7 @@ export function createAppSession(
     state.frog = null
     state.train = null
     state.croc = null
+    state.squirrel = null
     cancelSpeech()
     startRound(DEFAULT_SAVE.mode)
   }
@@ -1579,6 +1690,85 @@ export function createAppSession(
     })
   }
 
+  function withSquirrel(action: (play: SquirrelPlay) => void) {
+    const play = state.squirrel
+    if (!play || state.view !== 'squirrel' || play.settled) return
+    action(play)
+  }
+
+  function queueSquirrel(ms: number, fn: () => void) {
+    clearSquirrelTimer()
+    squirrelTimer = delay(() => {
+      squirrelTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function squirrelTapDigit(digit: string) {
+    withSquirrel((play) => {
+      if (tapSquirrelDigit(play, digit)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function squirrelTapDelete() {
+    withSquirrel((play) => {
+      if (tapSquirrelDelete(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function squirrelToggleHint() {
+    withSquirrel((play) => {
+      if (toggleSquirrelHint(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function squirrelSpeak() {
+    withSquirrel((play) => {
+      const p = currentSquirrelProblem(play)
+      const w1 = p.op1 === '+' ? '加' : '减'
+      const w2 = p.op2 === '+' ? '加' : '减'
+      speakChinese({
+        text: `${zhCount(p.start)}，${w1}${zhCount(p.step1)}，再${w2}${zhCount(p.step2)}`,
+        synth: synthOf(),
+      })
+    })
+  }
+
+  function squirrelTapConfirm() {
+    withSquirrel((play) => {
+      const result = confirmSquirrel(play)
+      if (result === 'empty' || result === 'locked') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueSquirrel(SQUIRREL_CHEER_MS, () => {
+          const current = state.squirrel
+          if (!current?.moving) return
+          const next = arriveSquirrelNext(current)
+          if (next === 'done') finishSquirrel()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueSquirrel(SQUIRREL_SHAKE_MS, () => {
+        const current = state.squirrel
+        if (!current?.moving) return
+        restoreSquirrel(current)
+        persistAll()
+      })
+    })
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     dispatchSessionKeydown(event, state, {
       closeAlbum,
@@ -1598,6 +1788,9 @@ export function createAppSession(
       trainUndo,
       trainConfirm,
       crocChoose,
+      squirrelTapDigit,
+      squirrelTapDelete,
+      squirrelTapConfirm,
       busTapWaiting,
       busTapSeat,
       busTapOff,
@@ -1610,6 +1803,7 @@ export function createAppSession(
       anotherFrog,
       anotherTrain,
       anotherCroc,
+      anotherSquirrel,
     })
   }
 
@@ -1620,6 +1814,7 @@ export function createAppSession(
     clearFrogTimer()
     clearTrainTimer()
     clearCrocTimer()
+    clearSquirrelTimer()
     cancelSpeech()
   }
 
@@ -1663,6 +1858,14 @@ export function createAppSession(
     crocChoose,
     crocToggleHint,
     flushCrocMove,
+    openSquirrel,
+    anotherSquirrel,
+    squirrelTapDigit,
+    squirrelTapDelete,
+    squirrelTapConfirm,
+    squirrelToggleHint,
+    squirrelSpeak,
+    flushSquirrelMove,
     requestReset,
     cancelReset,
     confirmReset,

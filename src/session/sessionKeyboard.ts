@@ -22,6 +22,9 @@ export type SessionKeyActions = {
   trainUndo(): void
   trainConfirm(): void
   crocChoose(sign: CrocSign): void
+  squirrelTapDigit(digit: string): void
+  squirrelTapDelete(): void
+  squirrelTapConfirm(): void
   busTapWaiting(id: string): void
   busTapSeat(index: number): void
   busTapOff(id: string): void
@@ -34,6 +37,7 @@ export type SessionKeyActions = {
   anotherFrog(): void
   anotherTrain(): void
   anotherCroc(): void
+  anotherSquirrel(): void
 }
 
 export function dispatchSessionKeydown(
@@ -105,6 +109,31 @@ export function dispatchSessionKeydown(
     if (event.key === 'Enter') {
       event.preventDefault()
       actions.anotherCroc()
+    }
+    return
+  }
+  if (state.view === 'squirrelComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherSquirrel()
+    }
+    return
+  }
+
+  if (state.view === 'squirrel') {
+    if (event.key >= '0' && event.key <= '9') {
+      event.preventDefault()
+      actions.squirrelTapDigit(event.key)
+      return
+    }
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault()
+      actions.squirrelTapDelete()
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.squirrelTapConfirm()
     }
     return
   }

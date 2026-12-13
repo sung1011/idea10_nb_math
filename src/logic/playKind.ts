@@ -1,4 +1,12 @@
-export type PlayKind = 'practice' | 'bus' | 'seesaw' | 'bowl' | 'frog' | 'train' | 'croc'
+export type PlayKind =
+  | 'practice'
+  | 'bus'
+  | 'seesaw'
+  | 'bowl'
+  | 'frog'
+  | 'train'
+  | 'croc'
+  | 'squirrel'
 
 export const PLAY_OPTIONS: { id: PlayKind; label: string }[] = [
   { id: 'practice', label: '➕ 算式' },
@@ -7,6 +15,7 @@ export const PLAY_OPTIONS: { id: PlayKind; label: string }[] = [
   { id: 'frog', label: '🐸 青蛙' },
   { id: 'train', label: '🚂 小火车' },
   { id: 'croc', label: '🐊 小鳄鱼' },
+  { id: 'squirrel', label: '🐿️ 小松鼠' },
   { id: 'bus', label: '🚌 坐车' },
 ]
 
@@ -18,6 +27,7 @@ export function playKindOf(view: string): PlayKind | null {
   if (view === 'frog' || view === 'frogComplete') return 'frog'
   if (view === 'train' || view === 'trainComplete') return 'train'
   if (view === 'croc' || view === 'crocComplete') return 'croc'
+  if (view === 'squirrel' || view === 'squirrelComplete') return 'squirrel'
   return null
 }
 
@@ -29,6 +39,7 @@ export function isPlayKind(value: string): value is PlayKind {
     value === 'bowl' ||
     value === 'frog' ||
     value === 'train' ||
-    value === 'croc'
+    value === 'croc' ||
+    value === 'squirrel'
   )
 }

@@ -17,10 +17,12 @@ describe('玩法种类', () => {
     expect(playKindOf('trainComplete')).toBe('train')
     expect(playKindOf('croc')).toBe('croc')
     expect(playKindOf('crocComplete')).toBe('croc')
+    expect(playKindOf('squirrel')).toBe('squirrel')
+    expect(playKindOf('squirrelComplete')).toBe('squirrel')
     expect(playKindOf('settings')).toBeNull()
   })
 
-  it('下拉七项固定为算式跷跷板小老鼠青蛙小火车小鳄鱼坐车', () => {
+  it('下拉八项固定为算式跷跷板小老鼠青蛙小火车小鳄鱼小松鼠坐车', () => {
     expect(PLAY_OPTIONS.map((item) => item.id)).toEqual([
       'practice',
       'seesaw',
@@ -28,6 +30,7 @@ describe('玩法种类', () => {
       'frog',
       'train',
       'croc',
+      'squirrel',
       'bus',
     ])
     expect(PLAY_OPTIONS.map((item) => item.label)).toEqual([
@@ -37,6 +40,7 @@ describe('玩法种类', () => {
       '🐸 青蛙',
       '🚂 小火车',
       '🐊 小鳄鱼',
+      '🐿️ 小松鼠',
       '🚌 坐车',
     ])
     expect(isPlayKind('practice')).toBe(true)
@@ -44,6 +48,7 @@ describe('玩法种类', () => {
     expect(isPlayKind('frog')).toBe(true)
     expect(isPlayKind('train')).toBe(true)
     expect(isPlayKind('croc')).toBe(true)
+    expect(isPlayKind('squirrel')).toBe(true)
     expect(isPlayKind('math')).toBe(false)
   })
 })
