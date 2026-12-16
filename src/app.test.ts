@@ -71,41 +71,51 @@ describe('界面响应', () => {
     vi.restoreAllMocks()
   })
 
-  it('点数字后答案格会变，设置页默认题目，切更新后返回仍保留输入', async () => {
+  it('算式玩法内置算式范围设置按钮；全局设置页移除题目与统计，保留音效与更新并返回保留输入', async () => {
     const { el, vueApp } = mountApp()
     await nextTick()
     expect(el.textContent).toContain('第 1 / 10 题')
     expect(el.querySelector('.blank')?.textContent).toBe('?')
 
-    button(el, '3').click()
+    // 算式玩法内点「10 以内」展开范围面板
+    const rangeToggle = el.querySelector('[data-practice-range-toggle]') as HTMLButtonElement | null
+    expect(rangeToggle?.textContent?.trim()).toBe('10 以内')
+    rangeToggle?.click()
+    await nextTick()
+    expect(el.querySelector('[data-practice-range-panel]')).toBeTruthy()
+    expect((el.querySelector('[data-range-input]') as HTMLInputElement | null)?.value).toBe('10')
+
+    // 未答题时点快捷 50 立即把算式范围切到 50 以内
+    ;(el.querySelector('[data-range-preset="50"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(rangeToggle?.textContent?.trim()).toBe('50 以内')
+    ;(el.querySelector('[data-range-close]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(el.querySelector('[data-practice-range-panel]')).toBeNull()
+
+    keypad(el, '3').click()
     await nextTick()
     expect(el.querySelector('.blank')?.textContent).toBe('3')
 
     button(el, '设置').click()
-    await nextTick()
-    expect(el.textContent).toContain('题目')
-    expect(el.textContent).toContain('更新')
-    expect(el.textContent).toContain('练习次数')
-    expect(el.textContent).toContain('加法')
-    expect(el.textContent).toContain('算式范围')
-    expect(el.textContent).toContain('以内')
-    expect(el.textContent).toContain('只作用于普通算式')
-    expect((el.querySelector('[data-range-input]') as HTMLInputElement | null)?.value).toBe('10')
-
-    button(el, '更新').click()
     await flush()
+    expect(el.textContent).toContain('音效')
     expect(el.textContent).toContain('当前版本')
+    expect(el.textContent).toContain('更新说明')
     expect(el.textContent).toContain('安装到桌面')
     expect(el.querySelector('[data-install-kind]')).toBeTruthy()
+    // 全局设置页不再包含题目切换与各玩法统计
+    expect(el.textContent).not.toContain('本机记录')
+    expect(el.textContent).not.toContain('练习次数')
+    expect(el.textContent).not.toContain('坐车次数')
+    expect(el.querySelector('[aria-label="题目类型"]')).toBeNull()
 
-    button(el, '题目').click()
-    await nextTick()
-    expect(el.textContent).toContain('练习次数')
     button(el, '返回').click()
     await nextTick()
     expect(el.querySelector('.blank')?.textContent).toBe('3')
     vueApp.unmount()
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    expect(saved.rangeMax).toBe(50)
     expect(saved.play.practice.input).toBe('3')
   })
 
@@ -125,7 +135,7 @@ describe('界面响应', () => {
     button(el, '设置').click()
     await nextTick()
     expect(el.querySelector('.popover')).toBeNull()
-    expect(el.textContent).toContain('题目')
+    expect(el.textContent).toContain('当前版本')
 
     button(el, '返回').click()
     await nextTick()
@@ -168,8 +178,6 @@ describe('界面响应', () => {
     button(el, '3').click()
     await nextTick()
     button(el, '设置').click()
-    await nextTick()
-    button(el, '更新').click()
     await flush()
     const action = el.querySelector('.update-box .install') as HTMLButtonElement | null
     expect(action?.textContent?.trim()).toBe('更新')
@@ -185,7 +193,7 @@ describe('界面响应', () => {
     vueApp.unmount()
   })
 
-  it('顶栏坐车与算术切换保留输入，设置能看到坐车统计', async () => {
+  it('顶栏坐车与算术切换保留输入，全局设置不再渲染统计列表', async () => {
     const { el, vueApp } = mountApp()
     await nextTick()
     button(el, '3').click()
@@ -210,10 +218,9 @@ describe('界面响应', () => {
     expect(el.querySelector('[data-progress]')?.textContent).toBe('第 1 / 10 题')
     button(el, '设置').click()
     await nextTick()
-    expect(el.textContent).toContain('坐车次数 0')
-    expect(el.textContent).toContain('独立完成 0')
-    expect(el.textContent).toContain('跷跷板次数 0')
-    expect(el.textContent).toContain('盖碗次数 0')
+    expect(el.textContent).not.toContain('坐车次数')
+    expect(el.textContent).not.toContain('跷跷板次数')
+    expect(el.textContent).not.toContain('盖碗次数')
     vueApp.unmount()
     const again = mountApp()
     await nextTick()
@@ -477,10 +484,7 @@ describe('坐车界面整局', () => {
     expect(el.textContent).not.toContain('车票')
     button(el, '设置').click()
     await nextTick()
-    expect(el.textContent).toContain('坐车次数 1')
-    expect(el.textContent).toContain('独立完成 0')
-    expect(el.textContent).toContain('调整次数 1')
-    expect(el.textContent).toContain('坐车提示 1')
+    expect(el.textContent).not.toContain('坐车次数')
     button(el, '返回').click()
     await nextTick()
     const again = el.querySelector('[data-again]') as HTMLButtonElement
@@ -489,7 +493,11 @@ describe('坐车界面整局', () => {
     expect(el.querySelector('[data-progress]')?.textContent).toBe('第 1 / 10 题')
     expect(el.querySelector('[data-cabin]')).toBeTruthy()
     vueApp.unmount()
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').busTripsCompleted).toBe(1)
+    const savedBus = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    expect(savedBus.busTripsCompleted).toBe(1)
+    expect(savedBus.busSoloCompleted).toBe(0)
+    expect(savedBus.busAdjustCount).toBe(1)
+    expect(savedBus.busHintCount).toBe(1)
   }, 15000)
 })
 

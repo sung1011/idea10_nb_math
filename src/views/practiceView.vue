@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import blockHint from '../components/blockHint.vue'
 import numberKeypad from '../components/numberKeypad.vue'
 import progressLabel from '../components/progressLabel.vue'
-import type { Problem } from '../logic/makeProblem'
+import { DEFAULT_RANGE, type Problem } from '../logic/makeProblem'
 
-defineProps<{
+const props = defineProps<{
   problem: Problem
   index: number
   total: number
@@ -12,6 +13,8 @@ defineProps<{
   showHint: boolean
   feedback: string
   locked: boolean
+  rangeMax?: number
+  hasProgress?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -19,7 +22,52 @@ const emit = defineEmits<{
   del: []
   confirm: []
   hint: []
+  range: [value: string]
+  restartRange: [value: string]
 }>()
+
+const presets = [10, 20, 50, 100] as const
+const effectiveRange = computed(() => props.rangeMax ?? DEFAULT_RANGE)
+const rangeOpen = ref(false)
+const rangeDraft = ref(String(effectiveRange.value))
+
+watch(effectiveRange, (val) => {
+  rangeDraft.value = String(val)
+})
+
+function onHintClick() {
+  if (rangeOpen.value) rangeOpen.value = false
+  emit('hint')
+}
+
+function toggleRange() {
+  if (!rangeOpen.value && props.showHint) {
+    emit('hint')
+  }
+  rangeOpen.value = !rangeOpen.value
+  if (rangeOpen.value) {
+    rangeDraft.value = String(effectiveRange.value)
+  }
+}
+
+function commitRange() {
+  emit('range', rangeDraft.value)
+}
+
+function pickPreset(value: number) {
+  rangeDraft.value = String(value)
+  emit('range', String(value))
+}
+
+function commitAndClose() {
+  emit('range', rangeDraft.value)
+  rangeOpen.value = false
+}
+
+function restartNow() {
+  emit('restartRange', rangeDraft.value)
+  rangeOpen.value = false
+}
 </script>
 
 <template>
@@ -37,14 +85,86 @@ const emit = defineEmits<{
       <p v-if="feedback === 'wrong'" class="nudge">再试一次</p>
     </div>
 
-    <button type="button" class="hint-btn" @click="emit('hint')">
-      <svg class="cube-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <polygon points="12,3 21,8 12,13 3,8" fill="#52cfc0" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
-        <polygon points="3,8 12,13 12,21 3,16" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
-        <polygon points="12,13 21,8 21,16 12,21" fill="#1d7066" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
-      </svg>
-      <span>{{ showHint ? '收起积木' : '看积木' }}</span>
-    </button>
+    <div class="tool-row">
+      <button type="button" class="hint-btn" @click="onHintClick">
+        <svg class="cube-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="12,3 21,8 12,13 3,8" fill="#52cfc0" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
+          <polygon points="3,8 12,13 12,21 3,16" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
+          <polygon points="12,13 21,8 21,16 12,21" fill="#1d7066" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
+        </svg>
+        <span>{{ showHint ? '收起积木' : '看积木' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="hint-btn range-btn"
+        :class="{ active: rangeOpen }"
+        data-practice-range-toggle
+        :aria-expanded="rangeOpen"
+        aria-label="算式范围设置"
+        @click="toggleRange"
+      >
+        <svg class="slider-icon" viewBox="0 0 22 22" aria-hidden="true">
+          <line x1="3" y1="7" x2="19" y2="7" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="9" cy="7" r="3.4" fill="#f4a261" stroke="#3b2a1a" stroke-width="1.9" />
+          <line x1="3" y1="15" x2="19" y2="15" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="14.5" cy="15" r="3.4" fill="#3bb8a8" stroke="#3b2a1a" stroke-width="1.9" />
+        </svg>
+        <span>{{ effectiveRange }} 以内</span>
+      </button>
+    </div>
+
+    <div v-if="rangeOpen" class="range-panel" data-practice-range-panel>
+      <div class="preset-row" role="group" aria-label="快捷算式范围">
+        <button
+          v-for="item in presets"
+          :key="item"
+          type="button"
+          class="preset-chip"
+          :class="{ on: effectiveRange === item }"
+          :data-range-preset="item"
+          @click="pickPreset(item)"
+        >
+          {{ item }}
+        </button>
+      </div>
+      <div class="custom-row">
+        <label class="range-box">
+          <input
+            class="range-input"
+            type="text"
+            inputmode="numeric"
+            enterkeyhint="done"
+            autocomplete="off"
+            aria-label="算式范围"
+            data-range-input
+            :value="rangeDraft"
+            @input="rangeDraft = ($event.target as HTMLInputElement).value"
+            @change="commitRange"
+            @blur="commitRange"
+            @keydown.enter.prevent="commitAndClose"
+          />
+          <span>以内</span>
+        </label>
+        <button
+          v-if="hasProgress"
+          type="button"
+          class="mini-action teal"
+          data-range-restart
+          @click="restartNow"
+        >
+          换新题
+        </button>
+        <button
+          type="button"
+          class="mini-action"
+          data-range-close
+          @click="commitAndClose"
+        >
+          收起
+        </button>
+      </div>
+    </div>
 
     <block-hint v-if="showHint" :problem="problem" />
 
@@ -132,13 +252,20 @@ const emit = defineEmits<{
     0 3px 0 #c9995a;
 }
 
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
 .hint-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  justify-self: center;
   min-height: 46px;
-  padding: 6px 18px 8px 14px;
+  padding: 6px 17px 8px 13px;
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
@@ -147,8 +274,13 @@ const emit = defineEmits<{
     inset 0 -2px 0 #e5caa3,
     0 3px 0 #9f7952,
     0 5px 10px rgba(59, 42, 26, 0.09);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint-btn.active {
+  background: linear-gradient(180deg, #ffeec9 0%, #f5cf8b 100%);
 }
 
 .hint-btn:active {
@@ -158,10 +290,92 @@ const emit = defineEmits<{
     0 1px 0 #9f7952;
 }
 
-.cube-icon {
-  width: 21px;
-  height: 21px;
+.cube-icon,
+.slider-icon {
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
+}
+
+.range-panel {
+  display: grid;
+  gap: 8px;
+  padding: 11px 12px 12px;
+  border: 2.5px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffcf5 0%, #f5e2c3 100%);
+  box-shadow: var(--bevel-wood);
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.preset-chip,
+.mini-action {
+  min-height: 40px;
+  padding: 4px 10px 6px;
+  border: 2.3px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 2.5px 0 #9f7952;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-chip:active,
+.mini-action:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    0 1px 0 #9f7952;
+}
+
+.preset-chip.on,
+.mini-action.teal {
+  background: linear-gradient(180deg, #3bb8a8 0%, #269284 100%);
+  color: #fffdf8;
+  box-shadow: var(--bevel-teal);
+}
+
+.custom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.range-box {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 2.3px solid var(--line);
+  border-radius: 14px;
+  background: #fffdf8;
+  box-shadow: inset 0 2px 4px rgba(59, 42, 26, 0.1);
+  font-weight: 800;
+  font-size: 0.94rem;
+}
+
+.range-input {
+  width: 4.2em;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 2px solid rgba(59, 42, 26, 0.35);
+  border-radius: 10px;
+  background: #fff9ef;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .shake {
@@ -191,10 +405,38 @@ const emit = defineEmits<{
     font-size: clamp(1.95rem, 9.2vw, 2.5rem);
   }
 
+  .tool-row {
+    gap: 7px;
+  }
+
   .hint-btn {
     min-height: 36px;
-    padding: 3px 14px 5px 11px;
-    font-size: 0.9rem;
+    padding: 3px 13px 5px 10px;
+    font-size: 0.88rem;
+  }
+
+  .range-panel {
+    gap: 6px;
+    padding: 7px 9px 8px;
+    border-radius: 17px;
+  }
+
+  .preset-chip,
+  .mini-action {
+    min-height: 33px;
+    padding: 2px 8px 4px;
+    border-radius: 11px;
+    font-size: 0.88rem;
+  }
+
+  .range-box {
+    padding: 2px 8px;
+    border-radius: 11px;
+    font-size: 0.88rem;
+  }
+
+  .range-input {
+    min-height: 27px;
   }
 }
 
@@ -211,12 +453,13 @@ const emit = defineEmits<{
 
   .practice > :deep(.keypad) {
     grid-column: 2;
-    grid-row: 2 / span 3;
+    grid-row: 2 / span 4;
     align-self: center;
   }
 
   .board,
-  .hint-btn,
+  .tool-row,
+  .range-panel,
   .practice > :deep(.hint) {
     grid-column: 1;
   }

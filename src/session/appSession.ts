@@ -978,6 +978,22 @@ export function createAppSession(
     persistAll({ ...state.stats, rangeMax: normalizeRange(raw) })
   }
 
+  function applyPracticeRange(raw: unknown) {
+    const next = normalizeRange(raw)
+    const prev = state.stats.rangeMax
+    setRangeMax(next)
+    if (next !== prev && !hasRoundProgress(state) && !state.settled) {
+      startRound(state.mode)
+    }
+  }
+
+  function restartPracticeRound(raw?: unknown) {
+    if (raw !== undefined) {
+      setRangeMax(raw)
+    }
+    startRound(state.mode)
+  }
+
   function anotherRound() {
     if (!state.settled || state.view !== 'complete') return
     state.albumOpen = false
@@ -1832,6 +1848,8 @@ export function createAppSession(
     closeSettings,
     setMode,
     setRangeMax,
+    applyPracticeRange,
+    restartPracticeRound,
     anotherRound,
     openBus,
     openPractice,

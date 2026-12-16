@@ -8,7 +8,7 @@ import { useInstallPrompt } from './composables/useInstallPrompt'
 import { playKindOf } from './logic/playKind'
 import { displayStickerId, resolveUnlockedStickers } from './logic/stickerPool'
 import { createAppSession } from './session/appSession'
-import { totalCompletedRounds } from './session/sessionSnapshot'
+import { hasRoundProgress, totalCompletedRounds } from './session/sessionSnapshot'
 import bowlCompleteView from './views/bowlCompleteView.vue'
 import bowlView from './views/bowlView.vue'
 import busCompleteView from './views/busCompleteView.vue'
@@ -30,6 +30,7 @@ import trainView from './views/trainView.vue'
 const session = createAppSession()
 const state = reactive(session.state)
 const problem = computed(() => state.problems[state.index])
+const practiceHasProgress = computed(() => hasRoundProgress(state))
 const versions = useAppVersions()
 const install = useInstallPrompt()
 const { pending, history, updating, applyUpdate } = versions
@@ -166,10 +167,14 @@ onUnmounted(() => {
       :show-hint="state.showHint"
       :feedback="state.feedback"
       :locked="state.locked"
+      :range-max="state.stats.rangeMax"
+      :has-progress="practiceHasProgress"
       @digit="session.tapDigit"
       @del="session.tapDelete"
       @confirm="session.tapConfirm"
       @hint="session.toggleHint"
+      @range="session.applyPracticeRange"
+      @restart-range="session.restartPracticeRound"
     />
 
     <complete-view
@@ -300,34 +305,7 @@ onUnmounted(() => {
 
     <parent-settings-view
       v-else-if="state.view === 'settings'"
-      :mode="state.mode"
-      :range-max="state.stats.rangeMax"
       :sound-enabled="state.stats.soundEnabled !== false"
-      :rounds-completed="state.stats.roundsCompleted"
-      :first-try-correct="state.stats.firstTryCorrect"
-      :hint-used="state.stats.hintUsed"
-      :bus-trips-completed="state.stats.busTripsCompleted"
-      :bus-solo-completed="state.stats.busSoloCompleted"
-      :bus-adjust-count="state.stats.busAdjustCount"
-      :bus-hint-count="state.stats.busHintCount"
-      :seesaw-rounds-completed="state.stats.seesawRoundsCompleted"
-      :seesaw-first-try-correct="state.stats.seesawFirstTryCorrect"
-      :seesaw-hint-count="state.stats.seesawHintCount"
-      :bowl-rounds-completed="state.stats.bowlRoundsCompleted"
-      :bowl-first-try-correct="state.stats.bowlFirstTryCorrect"
-      :bowl-hint-count="state.stats.bowlHintCount"
-      :frog-rounds-completed="state.stats.frogRoundsCompleted"
-      :frog-first-try-correct="state.stats.frogFirstTryCorrect"
-      :frog-hint-count="state.stats.frogHintCount"
-      :train-rounds-completed="state.stats.trainRoundsCompleted ?? 0"
-      :train-first-try-correct="state.stats.trainFirstTryCorrect ?? 0"
-      :train-hint-count="state.stats.trainHintCount ?? 0"
-      :croc-rounds-completed="state.stats.crocRoundsCompleted ?? 0"
-      :croc-first-try-correct="state.stats.crocFirstTryCorrect ?? 0"
-      :croc-hint-count="state.stats.crocHintCount ?? 0"
-      :squirrel-rounds-completed="state.stats.squirrelRoundsCompleted ?? 0"
-      :squirrel-first-try-correct="state.stats.squirrelFirstTryCorrect ?? 0"
-      :squirrel-hint-count="state.stats.squirrelHintCount ?? 0"
       :storage-message="state.storageMessage"
       :reset-confirming="state.resetConfirming"
       :build-version="versions.buildVersion"
@@ -339,8 +317,6 @@ onUnmounted(() => {
       :install-guide="installGuide"
       :install-busy="installBusy"
       @close="session.closeSettings"
-      @mode="session.setMode"
-      @range="session.setRangeMax"
       @sound="session.setSoundEnabled"
       @reset-ask="session.requestReset"
       @reset-cancel="session.cancelReset"
