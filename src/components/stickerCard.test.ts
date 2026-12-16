@@ -19,7 +19,7 @@ describe('stickerCard', () => {
     const svg = mountCard({ stickerId: 'star' })
     const img = svg.el.querySelector('img.art') as HTMLImageElement | null
     expect(svg.el.querySelector('[data-sticker="star"]')).toBeTruthy()
-    expect(img?.getAttribute('src')).toBe('/idea10_nb/stickers/sticker-star.svg')
+    expect(img?.getAttribute('src')).toBe('/idea10_nb_math/stickers/sticker-star.svg')
     svg.vueApp.unmount()
     const emoji = mountCard({ emoji: '🌸' })
     expect(emoji.el.querySelector('[data-sticker="🌸"]')?.textContent).toContain('🌸')

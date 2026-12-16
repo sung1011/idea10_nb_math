@@ -47,9 +47,9 @@ describe('版本解析与分组', () => {
 
 describe('刷新地址', () => {
   it('加上并去掉 _reload', () => {
-    const next = withReloadParam('https://sung1011.github.io/idea10_nb/', 123)
+    const next = withReloadParam('https://sung1011.github.io/idea10_nb_math/', 123)
     expect(next).toContain('_reload=123')
-    expect(stripReloadParam(next)).toBe('/idea10_nb/')
-    expect(versionsUrl('/idea10_nb/', 9)).toBe('/idea10_nb/versions.json?t=9')
+    expect(stripReloadParam(next)).toBe('/idea10_nb_math/')
+    expect(versionsUrl('/idea10_nb_math/', 9)).toBe('/idea10_nb_math/versions.json?t=9')
   })
 })

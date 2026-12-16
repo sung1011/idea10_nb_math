@@ -7,7 +7,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 }
 
 export default defineConfig({
-  base: '/idea10_nb/',
+  base: '/idea10_nb_math/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

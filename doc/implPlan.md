@@ -47,7 +47,7 @@
 
 ## 更新
 
-- 前台每 60 秒（后台挂起自动暂停，切回前台立即刷新）`no-store` 拉 `/idea10_nb/versions.json?t=`
+- 前台每 60 秒（后台挂起自动暂停，切回前台立即刷新）`no-store` 拉 `/idea10_nb_math/versions.json?t=`
 - 远端版本号大于当前构建才提示；不把尚未加载的新版本写成 ack
 - 设置按钮右下 popover，内部 sticky「更新」；设置页打开时隐藏
 - 「更新」用 `_reload` 时间戳 `location.replace`，不注册 Service Worker；顶部 popover 与设置页同一 `applyUpdate`，有未完成进度也不再二次确认
@@ -55,7 +55,7 @@
 
 ## 桌面 App
 
-- `display: standalone`，`id` / `start_url` / `scope` 均为 `/idea10_nb/`
+- `display: standalone`，`id` / `start_url` / `scope` 均为 `/idea10_nb_math/`
 - 主题色与背景色 `#fff4e4`
 - 仍需联网加载；不加离线缓存
 - 设置「更新」页未处于独立窗口时显示「安装到桌面」；有系统安装事件才 `prompt()`，否则给平台指引
@@ -64,6 +64,6 @@
 
 推送到 `main` 后 `.github/workflows/deployPages.yml` 构建 `dist/` 并发布。
 
-线上地址：https://sung1011.github.io/idea10_nb/
+线上地址：https://sung1011.github.io/idea10_nb_math/
 
-Vite `base` 为 `/idea10_nb/`。
+Vite `base` 为 `/idea10_nb_math/`。

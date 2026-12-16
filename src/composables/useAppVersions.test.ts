@@ -106,7 +106,7 @@ describe('版本检测', () => {
     let init: RequestInit | undefined
     const checker = createVersionChecker({
       buildVersion: '0.2.0',
-      baseUrl: '/idea10_nb/',
+      baseUrl: '/idea10_nb_math/',
       now: () => 99,
       fetch: async (nextUrl, nextInit) => {
         url = nextUrl
@@ -115,7 +115,7 @@ describe('版本检测', () => {
       },
     })
     await checker.refresh()
-    expect(url).toBe('/idea10_nb/versions.json?t=99')
+    expect(url).toBe('/idea10_nb_math/versions.json?t=99')
     expect(init?.cache).toBe('no-store')
   })
 
@@ -161,7 +161,7 @@ describe('版本检测', () => {
     const checker = createVersionChecker({
       buildVersion: '0.2.0',
       storage,
-      locationHref: () => 'https://sung1011.github.io/idea10_nb/',
+      locationHref: () => 'https://sung1011.github.io/idea10_nb_math/',
       replace: (href) => {
         replaced.push(href)
       },

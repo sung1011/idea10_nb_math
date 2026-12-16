@@ -20,7 +20,7 @@ describe('stickerPool', () => {
     expect(DEFAULT_STICKER_ID).toBe('star')
     expect(isStickerId('star')).toBe(true)
     expect(isStickerId('nope')).toBe(false)
-    expect(stickerUrl('star')).toBe('/idea10_nb/stickers/sticker-star.svg')
+    expect(stickerUrl('star')).toBe('/idea10_nb_math/stickers/sticker-star.svg')
   })
 
   it('洗牌 25 枚不重复；rng=1 不越界', () => {

@@ -35,9 +35,9 @@ describe('主屏幕清单与图标', () => {
     expect(manifest.short_name).toBe('一起算')
     expect(manifest.lang).toBe('zh-CN')
     expect(manifest.display).toBe('standalone')
-    expect(manifest.id).toBe('/idea10_nb/')
-    expect(manifest.start_url).toBe('/idea10_nb/')
-    expect(manifest.scope).toBe('/idea10_nb/')
+    expect(manifest.id).toBe('/idea10_nb_math/')
+    expect(manifest.start_url).toBe('/idea10_nb_math/')
+    expect(manifest.scope).toBe('/idea10_nb_math/')
     expect(manifest.theme_color).toBe('#fff4e4')
     expect(manifest.background_color).toBe('#fff4e4')
     expect(manifest.icons.map((item) => item.sizes).sort()).toEqual(['192x192', '512x512'])
@@ -45,7 +45,7 @@ describe('主屏幕清单与图标', () => {
       expect(icon.type).toBe('image/png')
       expect(icon.purpose).toBe('any')
       expect(icon.purpose).not.toContain('maskable')
-      expect(icon.src.startsWith('/idea10_nb/icons/')).toBe(true)
+      expect(icon.src.startsWith('/idea10_nb_math/icons/')).toBe(true)
     }
   })
 
@@ -66,9 +66,9 @@ describe('主屏幕清单与图标', () => {
 
   it('index 链到 manifest 与苹果触屏图标，并带独立窗口 meta', () => {
     const html = readFileSync(join(root, 'index.html'), 'utf8')
-    expect(html).toContain('href="/idea10_nb/manifest.webmanifest"')
-    expect(html).toContain('href="/idea10_nb/icons/favicon-32.png"')
-    expect(html).toContain('href="/idea10_nb/icons/apple-touch-icon.png"')
+    expect(html).toContain('href="/idea10_nb_math/manifest.webmanifest"')
+    expect(html).toContain('href="/idea10_nb_math/icons/favicon-32.png"')
+    expect(html).toContain('href="/idea10_nb_math/icons/apple-touch-icon.png"')
     expect(html).toContain('apple-mobile-web-app-capable')
     expect(html).toContain('mobile-web-app-capable')
     expect(html).toContain('apple-mobile-web-app-title')
@@ -77,12 +77,12 @@ describe('主屏幕清单与图标', () => {
   })
 })
 
-describe('0.6.26 版本检测', () => {
-  it('旧构建 0.6.25 遇到远端 0.6.26 会提示；已是 0.6.26 不提示', () => {
+describe('0.6.27 版本检测', () => {
+  it('旧构建 0.6.26 遇到远端 0.6.27 会提示；已是 0.6.27 不提示', () => {
     const entries = parseVersions(JSON.parse(readFileSync(join(root, 'public/versions.json'), 'utf8')))
-    expect(entries[0]?.version).toBe('0.6.26')
+    expect(entries[0]?.version).toBe('0.6.27')
     const groups = groupVersions(entries)
-    expect(pendingGroups(groups, '0.6.25').map((item) => item.version)[0]).toBe('0.6.26')
-    expect(pendingGroups(groups, '0.6.26')).toEqual([])
+    expect(pendingGroups(groups, '0.6.26').map((item) => item.version)[0]).toBe('0.6.27')
+    expect(pendingGroups(groups, '0.6.27')).toEqual([])
   })
 })
