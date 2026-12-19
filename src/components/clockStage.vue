@@ -6,6 +6,10 @@ const props = defineProps<{
   play: ClockPlay
 }>()
 
+const emit = defineEmits<{
+  speak: []
+}>()
+
 const problem = computed(() => currentClockProblem(props.play))
 const hourAngle = computed(() => {
   const h = problem.value.target.hour % 12
@@ -40,8 +44,12 @@ const hourMarks = Array.from({ length: 12 }, (_, idx) => {
       class="clock-svg"
       :class="{ ring: play.motion === 'ring', shake: play.motion === 'shake' }"
       viewBox="0 0 220 222"
-      role="img"
-      aria-label="木头小闹钟表盘"
+      role="button"
+      tabindex="0"
+      aria-label="木头小闹钟表盘，点按朗读提示"
+      @click="emit('speak')"
+      @keydown.enter.prevent="emit('speak')"
+      @keydown.space.prevent="emit('speak')"
     >
       <!-- 闹钟小脚丫 -->
       <path d="M64 188 L48 210" stroke="#8a5a2b" stroke-width="11" stroke-linecap="round" />
@@ -219,6 +227,7 @@ const hourMarks = Array.from({ length: 12 }, (_, idx) => {
   width: clamp(190px, 52vw, 232px);
   height: auto;
   display: block;
+  cursor: pointer;
 }
 
 .dial-num {

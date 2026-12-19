@@ -9,6 +9,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   remove: [idx: number]
+  speak: []
 }>()
 
 const problem = computed(() => currentShopProblem(props.play))
@@ -32,13 +33,19 @@ const revealing = computed(() => props.play.motion !== 'idle')
 
     <!-- 货架商品与价签 / 客人递出的纸币 -->
     <div class="shelf-row">
-      <div class="goods-card" :class="{ cheer: play.motion === 'cheer' }">
+      <button
+        type="button"
+        class="goods-card"
+        :class="{ cheer: play.motion === 'cheer' }"
+        aria-label="点按朗读小卖部题目"
+        @click="emit('speak')"
+      >
         <span class="goods-emoji" aria-hidden="true">{{ itemSpec.emoji }}</span>
         <div class="goods-info">
           <span class="goods-name">{{ itemSpec.name }}</span>
           <span class="price-tag" data-shop-price>¥{{ problem.price }}</span>
         </div>
-      </div>
+      </button>
 
       <div v-if="problem.kind === 'change'" class="paid-card" data-shop-paid>
         <span class="paid-caption">客人付了</span>
@@ -189,6 +196,11 @@ const revealing = computed(() => props.play.motion !== 'idle')
   border-radius: 20px;
   background: linear-gradient(180deg, #fffefb 0%, #f8ead3 100%);
   box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #b18b62;
+  text-align: left;
+}
+
+.goods-card:active {
+  transform: translateY(2px);
 }
 
 .goods-card.cheer {

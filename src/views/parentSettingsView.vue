@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import versionRow from '../components/versionRow.vue'
 import type { VersionGroup } from '../logic/appVersion'
 import type { InstallKind } from '../logic/installPrompt'
 
-defineProps<{
+const props = defineProps<{
   storageMessage: string
   resetConfirming: boolean
   buildVersion: string
@@ -26,6 +27,34 @@ const emit = defineEmits<{
   update: []
   install: []
 }>()
+
+const lockA = ref(7)
+const lockB = ref(8)
+const lockInput = ref('')
+
+function rollParentLock() {
+  lockA.value = 6 + Math.floor(Math.random() * 4)
+  lockB.value = 4 + Math.floor(Math.random() * 6)
+  lockInput.value = ''
+}
+
+watch(
+  () => props.resetConfirming,
+  (confirming) => {
+    if (confirming) rollParentLock()
+    else lockInput.value = ''
+  },
+)
+
+const lockUnlocked = computed(() => {
+  const parsed = Number(lockInput.value.trim())
+  return Number.isInteger(parsed) && parsed === lockA.value * lockB.value
+})
+
+function onConfirmReset() {
+  if (!lockUnlocked.value) return
+  emit('resetConfirm')
+}
 </script>
 
 <template>
@@ -101,11 +130,32 @@ const emit = defineEmits<{
       <template v-if="!resetConfirming">
         <button type="button" class="danger" @click="emit('resetAsk')">重置本应用数据</button>
       </template>
-      <div v-else class="confirm">
+      <div v-else class="confirm" data-reset-confirm>
         <p>只清除本应用在这台设备上的未完成进度、贴纸与设置，不能恢复。</p>
+        <label class="parent-lock" :data-reset-lock-a="lockA" :data-reset-lock-b="lockB">
+          <span>家长确认：{{ lockA }} × {{ lockB }} =</span>
+          <input
+            v-model="lockInput"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="lock-input"
+            data-reset-lock-input
+            aria-label="家长确认乘法答案"
+            placeholder="?"
+          />
+        </label>
         <div class="row">
           <button type="button" class="ghost" @click="emit('resetCancel')">取消</button>
-          <button type="button" class="danger" @click="emit('resetConfirm')">确认重置</button>
+          <button
+            type="button"
+            class="danger"
+            data-reset-submit
+            :disabled="!lockUnlocked"
+            @click="onConfirmReset"
+          >
+            确认重置
+          </button>
         </div>
       </div>
     </div>
@@ -222,6 +272,35 @@ const emit = defineEmits<{
   box-shadow: 0 3px 0 #b87e65;
 }
 
+.parent-lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 2px dashed rgba(184, 75, 48, 0.45);
+  border-radius: 14px;
+  background: #fffdf8;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.lock-input {
+  width: 4.2em;
+  min-height: 36px;
+  padding: 3px 6px;
+  border: 2.2px solid var(--line);
+  border-radius: 10px;
+  background: #fff9ef;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .hint {
   color: var(--muted);
   font-size: 0.92rem;
@@ -237,6 +316,14 @@ const emit = defineEmits<{
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.35),
     0 4px 0 #963922;
+}
+
+.danger:disabled {
+  background: linear-gradient(180deg, #e7c2b6 0%, #d6afa3 100%);
+  color: rgba(255, 253, 248, 0.85);
+  border-color: rgba(59, 42, 26, 0.4);
+  box-shadow: none;
+  transform: none;
 }
 
 .confirm .danger {

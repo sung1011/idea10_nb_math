@@ -5,22 +5,39 @@ import {
   STICKER_NAME,
   STICKER_POOL_SIZE,
   stickerUrl,
+  type StickerCounts,
   type StickerId,
 } from '../logic/stickerPool'
 
 const props = defineProps<{
   unlocked: readonly StickerId[]
+  counts?: StickerCounts
 }>()
 
 const emit = defineEmits<{
   close: []
+  tap: [name: string]
 }>()
 
 const unlockedSet = computed(() => new Set<StickerId>(props.unlocked))
+const allCollected = computed(() => props.unlocked.length >= STICKER_POOL_SIZE)
 const activeId = ref<StickerId | ''>('')
+
+function countOf(id: StickerId): number {
+  if (!unlockedSet.value.has(id)) return 0
+  return Math.max(1, props.counts?.[id] ?? 1)
+}
+
+const activeText = computed(() => {
+  if (!activeId.value) return ''
+  const name = STICKER_NAME[activeId.value]
+  const count = countOf(activeId.value)
+  return count >= 2 ? `${name} · 已收集 ${count} 次` : name
+})
 
 function tapTile(id: StickerId) {
   if (!unlockedSet.value.has(id)) return
+  emit('tap', STICKER_NAME[id])
   activeId.value = ''
   requestAnimationFrame(() => {
     activeId.value = id
@@ -41,7 +58,11 @@ function tapTile(id: StickerId) {
         </button>
       </header>
 
-      <p v-if="activeId" class="picked-name" aria-live="polite">{{ STICKER_NAME[activeId] }}</p>
+      <p v-if="allCollected" class="all-banner" data-album-complete>
+        🎉 25 款全集齐！继续练习给贴纸升金星
+      </p>
+
+      <p v-if="activeId" class="picked-name" aria-live="polite">{{ activeText }}</p>
       <p v-else class="picked-name hint">每做完 10 题送 1 张不重复贴纸</p>
 
       <div class="grid">
@@ -52,13 +73,21 @@ function tapTile(id: StickerId) {
           class="slot"
           :class="{
             open: unlockedSet.has(id),
+            gold: countOf(id) >= 2,
             locked: !unlockedSet.has(id),
             bounce: activeId === id,
           }"
           :data-album-slot="id"
           :data-unlocked="unlockedSet.has(id) ? 'true' : 'false'"
+          :data-count="countOf(id)"
           :disabled="!unlockedSet.has(id)"
-          :aria-label="unlockedSet.has(id) ? STICKER_NAME[id] : '未收集贴纸'"
+          :aria-label="
+            unlockedSet.has(id)
+              ? countOf(id) >= 2
+                ? `${STICKER_NAME[id]}，已收集 ${countOf(id)} 次`
+                : STICKER_NAME[id]
+              : '未收集贴纸'
+          "
           @click="tapTile(id)"
         >
           <img
@@ -70,6 +99,9 @@ function tapTile(id: StickerId) {
             height="46"
           />
           <span v-else class="mystery" aria-hidden="true">?</span>
+          <span v-if="countOf(id) >= 2" class="dup-badge" data-sticker-count>
+            ×{{ countOf(id) }}
+          </span>
         </button>
       </div>
     </section>
@@ -90,7 +122,7 @@ function tapTile(id: StickerId) {
 
 .album {
   width: min(25rem, 100%);
-  max-height: min(90dvh, 36rem);
+  max-height: min(90dvh, 38rem);
   overflow: auto;
   display: grid;
   gap: 10px;
@@ -141,6 +173,18 @@ function tapTile(id: StickerId) {
   font-variant-numeric: tabular-nums;
 }
 
+.all-banner {
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid #c67635;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff5c8 0%, #fde091 100%);
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #6b3d12;
+}
+
 .close-btn {
   min-height: 42px;
   padding: 4px 14px 6px;
@@ -182,6 +226,7 @@ function tapTile(id: StickerId) {
 }
 
 .slot {
+  position: relative;
   aspect-ratio: 1;
   min-height: 52px;
   padding: 4px;
@@ -196,6 +241,15 @@ function tapTile(id: StickerId) {
   box-shadow:
     inset 0 2px 0 #ffffff,
     0 3px 0 #b3874f;
+}
+
+.slot.open.gold {
+  border-color: #c67635;
+  background: radial-gradient(circle at 50% 30%, #fffef4 0%, #ffe399 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 0 0 1.5px rgba(244, 162, 97, 0.45),
+    0 3px 0 #b37126;
 }
 
 .slot.open:active {
@@ -219,6 +273,21 @@ function tapTile(id: StickerId) {
 .mystery {
   font-size: 1.25rem;
   font-weight: 800;
+}
+
+.dup-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  padding: 0 5px;
+  border: 1.8px solid var(--line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe27a 0%, #f4a261 100%);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
 }
 
 .slot.bounce .thumb {

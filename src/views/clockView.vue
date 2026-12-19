@@ -3,17 +3,32 @@ import { computed } from 'vue'
 import clockStage from '../components/clockStage.vue'
 import progressLabel from '../components/progressLabel.vue'
 import { currentClockProblem, type ClockPlay } from '../logic/clockMove'
-import { clockKey, formatClockChinese, formatClockDigital } from '../logic/clockProblem'
+import {
+  clockKey,
+  formatClockChinese,
+  formatClockDigital,
+  type ClockFilter,
+} from '../logic/clockProblem'
 
 const props = defineProps<{
   play: ClockPlay
+  filter?: ClockFilter
 }>()
 
 const emit = defineEmits<{
   choose: [key: string]
   hint: []
+  speak: []
+  filter: [value: ClockFilter]
 }>()
 
+const filters: { id: ClockFilter; label: string }[] = [
+  { id: 'mix', label: '混合' },
+  { id: 'whole', label: '整点' },
+  { id: 'half', label: '半点' },
+]
+
+const effectiveFilter = computed<ClockFilter>(() => props.filter ?? 'mix')
 const problem = computed(() => currentClockProblem(props.play))
 </script>
 
@@ -21,22 +36,52 @@ const problem = computed(() => currentClockProblem(props.play))
   <section class="clock-view" data-clock-view>
     <progress-label :index="play.index" :total="play.problems.length" />
 
-    <clock-stage :play="play" />
+    <clock-stage :play="play" @speak="emit('speak')" />
 
-    <button
-      type="button"
-      class="hint-btn"
-      data-clock-hint
-      :disabled="play.moving || play.locked || play.settled"
-      @click="emit('hint')"
-    >
-      <svg class="dial-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" fill="#fffdf6" stroke="#3b2a1a" stroke-width="2" />
-        <line x1="12" y1="12" x2="12" y2="6.5" stroke="#2a9d8f" stroke-width="2.4" stroke-linecap="round" />
-        <line x1="12" y1="12" x2="16.5" y2="12" stroke="#e76f51" stroke-width="2.8" stroke-linecap="round" />
-      </svg>
-      <span>{{ play.showHint ? '收起指针提示' : '看指针提示' }}</span>
-    </button>
+    <div class="tool-row">
+      <button
+        type="button"
+        class="hint-btn"
+        data-clock-hint
+        :disabled="play.moving || play.locked || play.settled"
+        @click="emit('hint')"
+      >
+        <svg class="dial-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="#fffdf6" stroke="#3b2a1a" stroke-width="2" />
+          <line x1="12" y1="12" x2="12" y2="6.5" stroke="#2a9d8f" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="12" y1="12" x2="16.5" y2="12" stroke="#e76f51" stroke-width="2.8" stroke-linecap="round" />
+        </svg>
+        <span>{{ play.showHint ? '收起指针提示' : '看指针提示' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="speak-btn"
+        data-clock-speak
+        aria-label="朗读小闹钟题目"
+        @click="emit('speak')"
+      >
+        <svg class="speak-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="#f4a261" stroke="#3b2a1a" stroke-width="2" stroke-linejoin="round" />
+          <path d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <div class="seg-group" role="group" aria-label="小闹钟题型">
+        <button
+          v-for="item in filters"
+          :key="item.id"
+          type="button"
+          class="seg-btn"
+          :class="{ on: effectiveFilter === item.id }"
+          :data-clock-filter="item.id"
+          :disabled="play.moving || play.locked"
+          @click="emit('filter', item.id)"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+    </div>
 
     <div class="choices" data-clock-choices>
       <button
@@ -66,13 +111,20 @@ const problem = computed(() => currentClockProblem(props.play))
   gap: 10px;
 }
 
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
 .hint-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  justify-self: center;
   min-height: 44px;
-  padding: 5px 18px 7px 13px;
+  padding: 5px 15px 7px 12px;
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
@@ -81,17 +133,60 @@ const problem = computed(() => currentClockProblem(props.play))
     inset 0 -2px 0 #e5caa3,
     0 3px 0 #9f7952,
     0 5px 10px rgba(59, 42, 26, 0.09);
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 800;
 }
 
-.hint-btn:active:not(:disabled) {
+.hint-btn:active:not(:disabled),
+.speak-btn:active {
   transform: translateY(2px);
 }
 
+.speak-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2.5px solid var(--line);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #9f7952;
+}
+
+.speak-icon,
 .dial-icon {
   width: 20px;
   height: 20px;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 2.3px solid var(--line);
+  border-radius: 999px;
+  background: rgba(232, 207, 169, 0.65);
+  box-shadow: inset 0 2px 3px rgba(59, 42, 26, 0.12);
+}
+
+.seg-btn {
+  min-height: 36px;
+  padding: 3px 10px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #5b3f26;
+}
+
+.seg-btn.on {
+  background: linear-gradient(180deg, #3bb8a8 0%, #269284 100%);
+  color: #fffdf8;
+  box-shadow: 0 2px 0 #185e55;
 }
 
 .choices {
@@ -149,7 +244,18 @@ const problem = computed(() => currentClockProblem(props.play))
 
   .hint-btn {
     min-height: 36px;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
+  }
+
+  .speak-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .seg-btn {
+    min-height: 29px;
+    padding: 2px 8px;
+    font-size: 0.8rem;
   }
 
   .choices {
@@ -183,7 +289,7 @@ const problem = computed(() => currentClockProblem(props.play))
   }
 
   .clock-view > :deep(.clock-stage),
-  .hint-btn {
+  .tool-row {
     grid-column: 1;
   }
 

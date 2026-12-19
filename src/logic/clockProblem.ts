@@ -87,12 +87,18 @@ function makeChoices(target: ClockTime, rng: () => number): ClockTime[] {
   return shuffle(out, rng)
 }
 
+export type ClockFilter = 'mix' | 'whole' | 'half'
+
 /**
- * 生成一局 10 题「🕰️ 小闹钟」（5 道整点 + 5 道半点，覆盖不同钟面位置，4 选 1 零识字门槛）
+ * 生成一局 10 题「🕰️ 小闹钟」：
+ * - mix: 5 道整点 + 5 道半点（默认）
+ * - whole: 全部整点
+ * - half: 全部半点
  */
 export function makeClockRound(
   rng: () => number = Math.random,
   count = ROUND_SIZE,
+  filter: ClockFilter = 'mix',
 ): ClockProblem[] {
   const wholeHours = shuffle(
     Array.from({ length: 12 }, (_, idx) => ({ hour: idx + 1, minute: 0 as const })),
@@ -102,12 +108,19 @@ export function makeClockRound(
     Array.from({ length: 12 }, (_, idx) => ({ hour: idx + 1, minute: 30 as const })),
     rng,
   )
-  const wholeCount = Math.ceil(count / 2)
-  const halfCount = count - wholeCount
-  const targets = shuffle(
-    [...wholeHours.slice(0, wholeCount), ...halfHours.slice(0, halfCount)],
-    rng,
-  )
+  const targets =
+    filter === 'whole'
+      ? wholeHours.slice(0, count)
+      : filter === 'half'
+        ? halfHours.slice(0, count)
+        : (() => {
+            const wholeCount = Math.ceil(count / 2)
+            const halfCount = count - wholeCount
+            return shuffle(
+              [...wholeHours.slice(0, wholeCount), ...halfHours.slice(0, halfCount)],
+              rng,
+            )
+          })()
   return targets.map((target) => ({
     target,
     choices: makeChoices(target, rng),

@@ -31,12 +31,12 @@ function keypad(el: HTMLElement, label: string) {
 }
 
 function playSwitch(el: HTMLElement) {
-  const found = el.querySelector('[data-play-switch]') as HTMLSelectElement | null
+  const found = el.querySelector('[data-play-switch]') as HTMLButtonElement | null
   if (!found) throw new Error('missing play switch')
   return found
 }
 
-function selectPlay(
+async function selectPlay(
   el: HTMLElement,
   kind:
     | 'practice'
@@ -52,9 +52,15 @@ function selectPlay(
     | 'shop'
     | 'grid',
 ) {
-  const sel = playSwitch(el)
-  sel.value = kind
-  sel.dispatchEvent(new Event('change', { bubbles: true }))
+  const trigger = playSwitch(el)
+  if (!el.querySelector('[data-play-picker]')) {
+    trigger.click()
+    await nextTick()
+  }
+  const opt = el.querySelector(`[data-play-option="${kind}"]`) as HTMLButtonElement | null
+  if (!opt) throw new Error(`missing play option ${kind}`)
+  opt.click()
+  await nextTick()
 }
 
 async function flush() {
@@ -210,12 +216,10 @@ describe('界面响应', () => {
     await nextTick()
     button(el, '3').click()
     await nextTick()
-    selectPlay(el, 'seesaw')
-    await nextTick()
+    await selectPlay(el, 'seesaw')
     expect(el.querySelector('[data-seesaw]')).toBeTruthy()
     expect(el.querySelector('[data-progress]')?.textContent).toBe('第 1 / 10 题')
-    selectPlay(el, 'practice')
-    await nextTick()
+    await selectPlay(el, 'practice')
     expect(el.querySelector('.blank')?.textContent).toBe('3')
     expect(el.querySelector('[data-progress]')?.textContent).toBe('第 1 / 10 题')
     button(el, '设置').click()
@@ -226,11 +230,9 @@ describe('界面响应', () => {
     const again = mountApp()
     await nextTick()
     expect(again.el.querySelector('.blank')?.textContent).toBe('3')
-    selectPlay(again.el, 'seesaw')
-    await nextTick()
+    await selectPlay(again.el, 'seesaw')
     expect(again.el.querySelector('[data-seesaw]')).toBeTruthy()
-    selectPlay(again.el, 'practice')
-    await nextTick()
+    await selectPlay(again.el, 'practice')
     expect(again.el.querySelector('.blank')?.textContent).toBe('3')
     again.vueApp.unmount()
   })
@@ -242,8 +244,7 @@ describe('界面响应', () => {
     })
     const { el, vueApp } = mountApp()
     await flush()
-    selectPlay(el, 'seesaw')
-    await nextTick()
+    await selectPlay(el, 'seesaw')
     keypad(el, '2').click()
     await nextTick()
     button(el, '更新').click()
@@ -253,48 +254,25 @@ describe('界面响应', () => {
     vueApp.unmount()
   })
 
-  it('顶栏玩法下拉可互切；不含坐车且旧图标入口消失；选数不改盘面', async () => {
+  it('顶栏玩法分组弹层可互切；不含坐车含电子表且旧图标入口消失；选数不改盘面', async () => {
     const { el, vueApp } = mountApp()
     await nextTick()
     const home = playSwitch(el)
-    expect(home.value).toBe('practice')
-    expect([...home.options].map((item) => item.value)).toEqual([
-      'practice',
-      'seesaw',
-      'bowl',
-      'frog',
-      'train',
-      'croc',
-      'squirrel',
-      'tenbox',
-      'clock',
-      'digital',
-      'shop',
-      'grid',
-    ])
-    expect([...home.options].map((item) => item.textContent?.trim())).toEqual([
-      '➕ 算式',
-      '⚖️ 跷跷板',
-      '🐭 小老鼠',
-      '🐸 青蛙',
-      '🚂 小火车',
-      '🐊 小鳄鱼',
-      '🐿️ 小松鼠',
-      '📦 凑十箱',
-      '🕰️ 小闹钟',
-      '⏱️ 电子表',
-      '🛒 小卖部',
-      '🧩 百数表',
-    ])
-    expect(home.options[home.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
+    expect(home.getAttribute('data-current-play')).toBe('practice')
+    expect(home.textContent?.trim()).toBe('➕ 算式')
+    home.click()
+    await nextTick()
+    expect(el.querySelectorAll('[data-play-group]')).toHaveLength(3)
+    expect(el.querySelectorAll('[data-play-option]')).toHaveLength(12)
+    expect(el.querySelector('[data-play-option="digital"]')).toBeTruthy()
+    expect(el.querySelector('[data-play-option="bus"]')).toBeNull()
     expect(el.querySelector('[data-go-bus]')).toBeFalsy()
     expect(el.querySelector('[data-go-seesaw]')).toBeFalsy()
     expect(el.querySelector('[data-go-math]')).toBeFalsy()
     expect(el.textContent).not.toContain('一起算')
-    selectPlay(el, 'seesaw')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('seesaw')
-    expect(playSwitch(el).options[playSwitch(el).selectedIndex]?.textContent?.trim()).toBe('⚖️ 跷跷板')
+    await selectPlay(el, 'seesaw')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('seesaw')
+    expect(playSwitch(el).textContent?.trim()).toBe('⚖️ 跷跷板')
     expect(el.querySelector('[data-seesaw]')).toBeTruthy()
     expect(el.querySelector('[data-progress]')?.textContent).toBe('第 1 / 10 题')
     const left = el.querySelector('[data-pan="left"]')?.getAttribute('data-count')
@@ -310,64 +288,52 @@ describe('界面响应', () => {
     expect(el.querySelector('[data-pan="left"]')?.getAttribute('data-count')).toBe(left)
     expect(el.querySelector('[data-pan="right"]')?.getAttribute('data-count')).toBe(right)
     expect(el.querySelector('[data-seesaw]')?.getAttribute('data-tilt')).toBe(tilt)
-    selectPlay(el, 'bowl')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('bowl')
-    expect(playSwitch(el).options[playSwitch(el).selectedIndex]?.textContent?.trim()).toBe('🐭 小老鼠')
+    await selectPlay(el, 'bowl')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('bowl')
+    expect(playSwitch(el).textContent?.trim()).toBe('🐭 小老鼠')
     expect(el.querySelector('[data-bowl]')).toBeTruthy()
     expect(el.querySelector('[data-bowl]')?.getAttribute('data-intro')).toBe('bounce')
     expect(el.querySelector('[data-bowl]')?.getAttribute('data-lid')).toBe('away')
     expect(el.querySelector('[data-progress]')?.textContent).toBe('第 1 / 10 题')
-    selectPlay(el, 'frog')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('frog')
+    await selectPlay(el, 'frog')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('frog')
     expect(el.querySelector('[data-pond]')).toBeTruthy()
     expect(el.querySelectorAll('[data-pad]')).toHaveLength(10)
     expect(el.querySelector('[data-frog-jump]')).toBeTruthy()
-    selectPlay(el, 'train')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('train')
+    await selectPlay(el, 'train')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('train')
     expect(el.querySelector('[data-train-stage]')).toBeTruthy()
     expect(el.querySelectorAll('[data-train-car]')).toHaveLength(5)
-    selectPlay(el, 'croc')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('croc')
+    await selectPlay(el, 'croc')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('croc')
     expect(el.querySelector('[data-croc-stage]')).toBeTruthy()
     expect(el.querySelectorAll('[data-croc-sign]')).toHaveLength(3)
-    selectPlay(el, 'squirrel')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('squirrel')
+    await selectPlay(el, 'squirrel')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('squirrel')
     expect(el.querySelector('[data-squirrel]')).toBeTruthy()
     expect(el.querySelector('[data-squirrel]')?.getAttribute('data-door')).toBe('closed')
-    selectPlay(el, 'tenbox')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('tenbox')
+    await selectPlay(el, 'tenbox')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('tenbox')
     expect(el.querySelector('[data-tenbox]')).toBeTruthy()
-    selectPlay(el, 'clock')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('clock')
+    await selectPlay(el, 'clock')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('clock')
     expect(el.querySelector('[data-clock]')).toBeTruthy()
     expect(el.querySelectorAll('[data-clock-choice]')).toHaveLength(4)
-    selectPlay(el, 'digital')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('digital')
+    await selectPlay(el, 'digital')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('digital')
     expect(el.querySelector('[data-digital]')).toBeTruthy()
     expect(el.querySelectorAll('[data-digital-choice]')).toHaveLength(4)
-    selectPlay(el, 'shop')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('shop')
+    await selectPlay(el, 'shop')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('shop')
     expect(el.querySelector('[data-shop]')).toBeTruthy()
     expect(el.querySelectorAll('[data-shop-coin]')).toHaveLength(3)
-    selectPlay(el, 'grid')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('grid')
+    await selectPlay(el, 'grid')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('grid')
     expect(el.querySelector('[data-grid]')).toBeTruthy()
-    selectPlay(el, 'seesaw')
-    await nextTick()
+    await selectPlay(el, 'seesaw')
     expect(el.querySelector('.blank')?.textContent).toBe('1')
-    selectPlay(el, 'practice')
-    await nextTick()
-    expect(playSwitch(el).value).toBe('practice')
+    await selectPlay(el, 'practice')
+    expect(playSwitch(el).getAttribute('data-current-play')).toBe('practice')
     expect(el.querySelector('.practice, .eq')).toBeTruthy()
     button(el, '设置').click()
     await nextTick()
@@ -376,5 +342,4 @@ describe('界面响应', () => {
     vueApp.unmount()
   })
 })
-
 

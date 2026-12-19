@@ -3,57 +3,68 @@ import { afterEach, describe, expect, it } from 'vitest'
 import playSwitch from './playSwitch.vue'
 import type { PlayKind } from '../logic/playKind'
 
-function mountSwitch(value: PlayKind, onChange: (kind: PlayKind) => void = () => {}) {
+function mountSwitch(
+  value: PlayKind,
+  onChange: (kind: PlayKind) => void = () => {},
+  progressMap?: Partial<Record<PlayKind, number>>,
+) {
   const el = document.createElement('div')
   document.body.appendChild(el)
   const vueApp = createApp(playSwitch, {
     value,
+    progressMap,
     onChange,
   })
   vueApp.mount(el)
   return { el, vueApp }
 }
 
-describe('玩法下拉', () => {
+describe('分组绘本玩法选择弹层', () => {
   afterEach(() => {
     document.body.innerHTML = ''
   })
 
-  it('原生 select 的 value 仍是玩法 id，文案带系统 emoji', async () => {
-    const { el, vueApp } = mountSwitch('practice')
-    const select = el.querySelector('[data-play-switch]') as HTMLSelectElement
-    expect(select.tagName).toBe('SELECT')
-    expect(select.getAttribute('aria-label')).toBe('玩法')
-    expect([...select.options].map((item) => item.value)).toEqual([
-      'practice',
-      'seesaw',
-      'bowl',
-      'frog',
-      'train',
-      'croc',
-      'squirrel',
-      'tenbox',
-      'clock',
-      'digital',
-      'shop',
-      'grid',
+  it('顶栏显示当前玩法胶囊，点开弹出 3 组 12 个卡片（含电子表、无坐车）、进度圆章且支持点选与 Escape 关闭', async () => {
+    const picked: PlayKind[] = []
+    const { el, vueApp } = mountSwitch('practice', (kind) => picked.push(kind), {
+      practice: 3,
+      digital: 5,
+    })
+
+    const trigger = el.querySelector('[data-play-switch]') as HTMLButtonElement
+    expect(trigger.tagName).toBe('BUTTON')
+    expect(trigger.getAttribute('aria-label')).toBe('玩法')
+    expect(trigger.getAttribute('data-current-play')).toBe('practice')
+    expect(trigger.textContent?.trim()).toBe('➕ 算式')
+    expect(el.querySelector('[data-play-picker]')).toBeNull()
+
+    trigger.click()
+    await nextTick()
+    expect(el.querySelector('[data-play-picker]')).toBeTruthy()
+    expect([...el.querySelectorAll('[data-play-group]')].map((g) => g.getAttribute('data-play-group'))).toEqual([
+      'foundation',
+      'advanced',
+      'life',
     ])
-    expect([...select.options].map((item) => item.textContent?.trim())).toEqual([
-      '➕ 算式',
-      '⚖️ 跷跷板',
-      '🐭 小老鼠',
-      '🐸 青蛙',
-      '🚂 小火车',
-      '🐊 小鳄鱼',
-      '🐿️ 小松鼠',
-      '📦 凑十箱',
-      '🕰️ 小闹钟',
-      '⏱️ 电子表',
-      '🛒 小卖部',
-      '🧩 百数表',
-    ])
-    expect(select.value).toBe('practice')
-    expect(select.options[select.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
+    const options = [...el.querySelectorAll<HTMLButtonElement>('[data-play-option]')]
+    expect(options).toHaveLength(12)
+    expect(el.querySelector('[data-play-option="digital"]')).toBeTruthy()
+    expect(el.querySelector('[data-play-option="bus"]')).toBeNull()
+    expect(el.querySelector('[data-play-progress="practice"]')?.textContent?.trim()).toBe('第 3 题')
+    expect(el.querySelector('[data-play-progress="digital"]')?.textContent?.trim()).toBe('第 5 题')
+
+    // Escape 关闭弹层
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(el.querySelector('[data-play-picker]')).toBeNull()
+
+    // 再次打开并选择电子表
+    trigger.click()
+    await nextTick()
+    ;(el.querySelector('[data-play-option="digital"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(picked).toEqual(['digital'])
+    expect(el.querySelector('[data-play-picker]')).toBeNull()
     vueApp.unmount()
 
     for (const [kind, label] of [
@@ -70,15 +81,9 @@ describe('玩法下拉', () => {
       ['grid', '🧩 百数表'],
     ] as const) {
       const mounted = mountSwitch(kind)
-      const sel = mounted.el.querySelector('[data-play-switch]') as HTMLSelectElement
-      expect(sel.value).toBe(kind)
-      expect(sel.options[sel.selectedIndex]?.textContent?.trim()).toBe(label)
-      if (kind === 'seesaw') {
-        sel.value = 'practice'
-        sel.dispatchEvent(new Event('change', { bubbles: true }))
-        await nextTick()
-        expect(sel.value).toBe('practice')
-      }
+      const btn = mounted.el.querySelector('[data-play-switch]') as HTMLButtonElement
+      expect(btn.getAttribute('data-current-play')).toBe(kind)
+      expect(btn.textContent?.trim()).toBe(label)
       mounted.vueApp.unmount()
     }
   })

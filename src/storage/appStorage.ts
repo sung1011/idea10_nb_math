@@ -5,7 +5,13 @@ import {
   parseProblemKey,
   type Mode,
 } from '../logic/makeProblem'
-import { parseStickerBag, parseUnlockedStickers, type StickerId } from '../logic/stickerPool'
+import {
+  parseStickerBag,
+  parseStickerCounts,
+  parseUnlockedStickers,
+  type StickerCounts,
+  type StickerId,
+} from '../logic/stickerPool'
 import { parsePlay, type PlaySnapshot } from './playSnapshot'
 
 export const STORAGE_KEY = 'idea10Nb.v1'
@@ -59,6 +65,7 @@ export type SaveData = {
   stickerBag: StickerId[]
   stickerBagNext: number
   unlockedStickers?: StickerId[]
+  stickerCounts?: StickerCounts
   missedKeys?: string[]
   soundEnabled?: boolean
   play: PlaySnapshot | null
@@ -188,6 +195,7 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
   const gridHintCount = rec.gridHintCount == null ? 0 : nonNegInt(rec.gridHintCount)
   const bag = parseStickerBag(rec.stickerBag, rec.stickerBagNext)
   const unlockedStickers = parseUnlockedStickers(rec.unlockedStickers)
+  const stickerCounts = parseStickerCounts(rec.stickerCounts)
   const missedKeys = parseMissedKeys(rec.missedKeys)
   if (
     busTripsCompleted == null ||
@@ -277,6 +285,7 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     stickerBag: bag.order,
     stickerBagNext: bag.next,
     ...(unlockedStickers.length > 0 ? { unlockedStickers } : {}),
+    ...(Object.keys(stickerCounts).length > 0 ? { stickerCounts } : {}),
     ...(missedKeys.length > 0 ? { missedKeys } : {}),
     ...(rec.soundEnabled === false ? { soundEnabled: false } : {}),
   }

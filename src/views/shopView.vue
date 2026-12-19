@@ -3,10 +3,11 @@ import { computed } from 'vue'
 import progressLabel from '../components/progressLabel.vue'
 import shopStage from '../components/shopStage.vue'
 import { currentShopProblem, type ShopPlay } from '../logic/shopMove'
-import { SHOP_COINS, SHOP_MAX_TRAY, type ShopCoin } from '../logic/shopProblem'
+import { SHOP_COINS, SHOP_MAX_TRAY, type ShopCoin, type ShopFilter } from '../logic/shopProblem'
 
 const props = defineProps<{
   play: ShopPlay
+  filter?: ShopFilter
 }>()
 
 const emit = defineEmits<{
@@ -14,9 +15,18 @@ const emit = defineEmits<{
   removeCoin: [idx: number]
   clear: []
   hint: []
+  speak: []
+  filter: [value: ShopFilter]
   confirm: []
 }>()
 
+const filters: { id: ShopFilter; label: string }[] = [
+  { id: 'mix', label: '混合' },
+  { id: 'pay', label: '付钱' },
+  { id: 'change', label: '找零' },
+]
+
+const effectiveFilter = computed<ShopFilter>(() => props.filter ?? 'mix')
 const problem = computed(() => currentShopProblem(props.play))
 const ready = computed(
   () => props.play.tray.length > 0 && !props.play.moving && !props.play.locked && !props.play.settled,
@@ -28,7 +38,7 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
   <section class="shop-view" data-shop-view>
     <progress-label :index="play.index" :total="play.problems.length" />
 
-    <shop-stage :play="play" @remove="emit('removeCoin', $event)" />
+    <shop-stage :play="play" @remove="emit('removeCoin', $event)" @speak="emit('speak')" />
 
     <div class="tool-row">
       <button
@@ -49,6 +59,32 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
       >
         <span>清空托盘</span>
       </button>
+      <button
+        type="button"
+        class="speak-btn"
+        data-shop-speak
+        aria-label="朗读小卖部题目"
+        @click="emit('speak')"
+      >
+        <svg class="speak-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="#f4a261" stroke="#3b2a1a" stroke-width="2" stroke-linejoin="round" />
+          <path d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div class="seg-group" role="group" aria-label="小卖部题型">
+        <button
+          v-for="item in filters"
+          :key="item.id"
+          type="button"
+          class="seg-btn"
+          :class="{ on: effectiveFilter === item.id }"
+          :data-shop-filter="item.id"
+          :disabled="disabled"
+          @click="emit('filter', item.id)"
+        >
+          {{ item.label }}
+        </button>
+      </div>
     </div>
 
     <div class="coin-deck" data-shop-coins>
@@ -88,23 +124,73 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
 
 .tool-row {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .tool-btn {
   min-height: 40px;
-  padding: 5px 14px 6px;
+  padding: 5px 13px 6px;
   border: 2.3px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
   box-shadow: inset 0 2px 0 #ffffff, 0 2.5px 0 #9f7952;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 800;
 }
 
 .tool-btn:disabled {
   opacity: 0.55;
+}
+
+.speak-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2.3px solid var(--line);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
+  box-shadow: inset 0 2px 0 #ffffff, 0 2.5px 0 #9f7952;
+}
+
+.speak-btn:active {
+  transform: translateY(2px);
+}
+
+.speak-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 2.3px solid var(--line);
+  border-radius: 999px;
+  background: rgba(232, 207, 169, 0.65);
+  box-shadow: inset 0 2px 3px rgba(59, 42, 26, 0.12);
+}
+
+.seg-btn {
+  min-height: 32px;
+  padding: 2px 9px 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: #5b3f26;
+}
+
+.seg-btn.on {
+  background: linear-gradient(180deg, #3bb8a8 0%, #269284 100%);
+  color: #fffdf8;
+  box-shadow: 0 2px 0 #185e55;
 }
 
 .coin-deck {

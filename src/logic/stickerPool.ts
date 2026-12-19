@@ -188,6 +188,40 @@ export function resolveUnlockedStickers(options: {
   return STICKER_IDS.filter((id) => seen.has(id))
 }
 
+export type StickerCounts = Partial<Record<StickerId, number>>
+
+export function parseStickerCounts(raw: unknown): StickerCounts {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const rec = raw as Record<string, unknown>
+  const out: StickerCounts = {}
+  for (const id of STICKER_IDS) {
+    const value = rec[id]
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 999_999) {
+      out[id] = value
+    }
+  }
+  return out
+}
+
+export function resolveStickerCounts(options: {
+  saved?: StickerCounts
+  unlocked: readonly StickerId[]
+}): StickerCounts {
+  const out: StickerCounts = parseStickerCounts(options.saved)
+  for (const id of options.unlocked) {
+    if (!out[id] || out[id]! < 1) {
+      out[id] = 1
+    }
+  }
+  return out
+}
+
+export function incrementStickerCount(counts: StickerCounts | undefined, id: StickerId): StickerCounts {
+  const next = parseStickerCounts(counts)
+  next[id] = (next[id] ?? 0) + 1
+  return next
+}
+
 export function dealSticker(bag: StickerBag, rng: () => number): { id: StickerId; bag: StickerBag } {
   const live = isValidBagOrder(bag.order) && bag.next >= 0 && bag.next <= STICKER_POOL_SIZE
   if (!live || bag.next >= STICKER_POOL_SIZE) {

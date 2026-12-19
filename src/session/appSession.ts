@@ -93,7 +93,9 @@ import {
   LEGACY_STICKER_EMOJIS,
   dealSticker,
   emptyStickerBag,
+  incrementStickerCount,
   parseStickerBag,
+  resolveStickerCounts,
   resolveUnlockedStickers,
   type StickerId,
 } from '../logic/stickerPool'
@@ -104,11 +106,12 @@ import {
   CLOCK_RING_MS,
   CLOCK_SHAKE_MS,
   createClockPlay,
+  currentClockProblem,
   restoreClock,
   toggleClockHint,
   type ClockPlay,
 } from '../logic/clockMove'
-import { makeClockRound } from '../logic/clockProblem'
+import { formatClockChinese, makeClockRound, type ClockFilter } from '../logic/clockProblem'
 import {
   arriveDigitalNext,
   chooseDigitalTime,
@@ -124,6 +127,7 @@ import {
   arriveGridNext,
   confirmGrid,
   createGridPlay,
+  currentGridProblem,
   GRID_CHEER_MS,
   GRID_SHAKE_MS,
   restoreGrid,
@@ -139,6 +143,7 @@ import {
   clearShopTray,
   confirmShop,
   createShopPlay,
+  currentShopProblem,
   removeShopCoinAt,
   restoreShop,
   SHOP_CHEER_MS,
@@ -147,7 +152,7 @@ import {
   undoShopCoin,
   type ShopPlay,
 } from '../logic/shopMove'
-import { makeShopRound, type ShopCoin } from '../logic/shopProblem'
+import { makeShopRound, shopItemOf, type ShopCoin, type ShopFilter } from '../logic/shopProblem'
 import {
   arriveTenboxNext,
   confirmTenbox,
@@ -271,6 +276,8 @@ export function createAppSession(
     view: 'practice',
     albumOpen: false,
     mode: loaded.data.mode,
+    clockFilter: 'mix',
+    shopFilter: 'mix',
     problems: [],
     index: 0,
     input: '',
@@ -318,6 +325,13 @@ export function createAppSession(
   const sound =
     options.sound ?? createSoundPlayer(() => state.stats.soundEnabled !== false)
 
+  function sayChinese(text: string) {
+    if (state.stats.soundEnabled === false) return
+    speakChinese({
+      text,
+      synth: synthOf(),
+    })
+  }
   function clearSeesawTimer() {
     if (seesawTimer) {
       cancelDelay(seesawTimer)
@@ -490,12 +504,18 @@ export function createAppSession(
     })
   }
 
-  function awardSticker(): { id: StickerId; unlocked: StickerId[] } {
+  function awardSticker() {
+    const prevUnlocked = currentUnlocked()
     const dealt = dealSticker(state.stickerBag, rng)
     state.stickerBag = dealt.bag
     const unlocked = currentUnlocked(dealt.id)
+    const baseCounts = resolveStickerCounts({
+      saved: state.stats.stickerCounts,
+      unlocked: prevUnlocked,
+    })
+    const stickerCounts = incrementStickerCount(baseCounts, dealt.id)
     sound.play('complete')
-    return { id: dealt.id, unlocked }
+    return { id: dealt.id, unlocked, stickerCounts }
   }
 
   function finishRound() {
@@ -505,7 +525,7 @@ export function createAppSession(
     state.showHint = false
     state.input = ''
     state.feedback = ''
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.stickerId = id
     state.view = 'complete'
     const missedKeys = updateMissedKeys(state.stats.missedKeys ?? [], state.problems, state.wrongOnce)
@@ -517,6 +537,7 @@ export function createAppSession(
       hintUsed: state.stats.hintUsed + state.hintThisRound,
       stickerCount: state.stats.stickerCount + 1,
       unlockedStickers: unlocked,
+      stickerCounts,
       missedKeys,
     })
   }
@@ -525,7 +546,7 @@ export function createAppSession(
     const play = state.seesaw
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.seesawSticker = id
     state.view = 'seesawComplete'
     persistAll({
@@ -534,6 +555,7 @@ export function createAppSession(
       seesawFirstTryCorrect: state.stats.seesawFirstTryCorrect + play.firstTryThisRound,
       seesawHintCount: state.stats.seesawHintCount + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -567,7 +589,7 @@ export function createAppSession(
     const play = state.bowl
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.bowlSticker = id
     state.view = 'bowlComplete'
     persistAll({
@@ -576,6 +598,7 @@ export function createAppSession(
       bowlFirstTryCorrect: state.stats.bowlFirstTryCorrect + play.firstTryThisRound,
       bowlHintCount: state.stats.bowlHintCount + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -642,7 +665,7 @@ export function createAppSession(
     const play = state.frog
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.frogSticker = id
     state.view = 'frogComplete'
     persistAll({
@@ -651,6 +674,7 @@ export function createAppSession(
       frogFirstTryCorrect: state.stats.frogFirstTryCorrect + play.firstTryThisRound,
       frogHintCount: state.stats.frogHintCount + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -684,7 +708,7 @@ export function createAppSession(
     const play = state.train
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.trainSticker = id
     state.view = 'trainComplete'
     persistAll({
@@ -693,6 +717,7 @@ export function createAppSession(
       trainFirstTryCorrect: (state.stats.trainFirstTryCorrect ?? 0) + play.firstTryThisRound,
       trainHintCount: (state.stats.trainHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -726,7 +751,7 @@ export function createAppSession(
     const play = state.croc
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.crocSticker = id
     state.view = 'crocComplete'
     persistAll({
@@ -735,6 +760,7 @@ export function createAppSession(
       crocFirstTryCorrect: (state.stats.crocFirstTryCorrect ?? 0) + play.firstTryThisRound,
       crocHintCount: (state.stats.crocHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -768,7 +794,7 @@ export function createAppSession(
     const play = state.squirrel
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.squirrelSticker = id
     state.view = 'squirrelComplete'
     persistAll({
@@ -777,6 +803,7 @@ export function createAppSession(
       squirrelFirstTryCorrect: (state.stats.squirrelFirstTryCorrect ?? 0) + play.firstTryThisRound,
       squirrelHintCount: (state.stats.squirrelHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -810,7 +837,7 @@ export function createAppSession(
     const play = state.tenbox
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.tenboxSticker = id
     state.view = 'tenboxComplete'
     persistAll({
@@ -819,6 +846,7 @@ export function createAppSession(
       tenboxFirstTryCorrect: (state.stats.tenboxFirstTryCorrect ?? 0) + play.firstTryThisRound,
       tenboxHintCount: (state.stats.tenboxHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -852,7 +880,7 @@ export function createAppSession(
     const play = state.clock
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.clockSticker = id
     state.view = 'clockComplete'
     persistAll({
@@ -861,6 +889,7 @@ export function createAppSession(
       clockFirstTryCorrect: (state.stats.clockFirstTryCorrect ?? 0) + play.firstTryThisRound,
       clockHintCount: (state.stats.clockHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -883,7 +912,7 @@ export function createAppSession(
 
   function startClock() {
     clearClockTimer()
-    state.clock = createClockPlay(makeClockRound(rng))
+    state.clock = createClockPlay(makeClockRound(rng, ROUND_SIZE, state.clockFilter))
     state.clockSticker = ''
     cancelSpeech()
     state.view = 'clock'
@@ -894,7 +923,7 @@ export function createAppSession(
     const play = state.digital
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.digitalSticker = id
     state.view = 'digitalComplete'
     persistAll({
@@ -903,6 +932,7 @@ export function createAppSession(
       digitalFirstTryCorrect: (state.stats.digitalFirstTryCorrect ?? 0) + play.firstTryThisRound,
       digitalHintCount: (state.stats.digitalHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -936,7 +966,7 @@ export function createAppSession(
     const play = state.shop
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.shopSticker = id
     state.view = 'shopComplete'
     persistAll({
@@ -945,6 +975,7 @@ export function createAppSession(
       shopFirstTryCorrect: (state.stats.shopFirstTryCorrect ?? 0) + play.firstTryThisRound,
       shopHintCount: (state.stats.shopHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -967,7 +998,7 @@ export function createAppSession(
 
   function startShop() {
     clearShopTimer()
-    state.shop = createShopPlay(makeShopRound(rng))
+    state.shop = createShopPlay(makeShopRound(rng, ROUND_SIZE, state.shopFilter))
     state.shopSticker = ''
     cancelSpeech()
     state.view = 'shop'
@@ -978,7 +1009,7 @@ export function createAppSession(
     const play = state.grid
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
-    const { id, unlocked } = awardSticker()
+    const { id, unlocked, stickerCounts } = awardSticker()
     state.gridSticker = id
     state.view = 'gridComplete'
     persistAll({
@@ -987,6 +1018,7 @@ export function createAppSession(
       gridFirstTryCorrect: (state.stats.gridFirstTryCorrect ?? 0) + play.firstTryThisRound,
       gridHintCount: (state.stats.gridHintCount ?? 0) + play.hintThisRound,
       unlockedStickers: unlocked,
+      stickerCounts,
     })
   }
 
@@ -1131,11 +1163,17 @@ export function createAppSession(
   }
 
   function setSoundEnabled(enabled: boolean) {
+    if (!enabled) cancelSpeech()
     persistAll({
       ...state.stats,
       soundEnabled: enabled ? undefined : false,
     })
     if (enabled) sound.play('tap')
+  }
+
+  function playAlbumTap(name?: string) {
+    sound.play('tap')
+    if (name) sayChinese(name)
   }
 
   function flushAllMoves() {
@@ -1292,6 +1330,45 @@ export function createAppSession(
       setRangeMax(raw)
     }
     startRound(state.mode)
+  }
+
+  function applyPracticeMode(mode: Mode) {
+    if (mode === state.mode) return
+    state.mode = mode
+    sound.play('tap')
+    if (!hasRoundProgress(state) && !state.settled) {
+      startRound(mode)
+      return
+    }
+    persistAll()
+  }
+
+  function applyTenboxMode(mode: Mode) {
+    if (mode === state.mode && state.tenbox && !state.tenbox.settled) return
+    state.mode = mode
+    sound.play('tap')
+    startTenbox()
+  }
+
+  function applySquirrelMode(mode: Mode) {
+    if (mode === state.mode && state.squirrel && !state.squirrel.settled) return
+    state.mode = mode
+    sound.play('tap')
+    startSquirrel()
+  }
+
+  function applyClockFilter(filter: ClockFilter) {
+    if (filter === state.clockFilter && state.clock && !state.clock.settled) return
+    state.clockFilter = filter
+    sound.play('tap')
+    startClock()
+  }
+
+  function applyShopFilter(filter: ShopFilter) {
+    if (filter === state.shopFilter && state.shop && !state.shop.settled) return
+    state.shopFilter = filter
+    sound.play('tap')
+    startShop()
   }
 
   function anotherRound() {
@@ -1595,6 +1672,8 @@ export function createAppSession(
     state.writable = true
     state.storageMessage = ''
     state.stats = { ...DEFAULT_SAVE }
+    state.clockFilter = 'mix'
+    state.shopFilter = 'mix'
     state.resetConfirming = false
     state.albumOpen = false
     state.stickerBag = emptyStickerBag()
@@ -1704,10 +1783,7 @@ export function createAppSession(
     withSeesaw((play) => {
       if (!tapSeesawHelp(play)) return
       persistAll()
-      speakChinese({
-        text: zhCount(seesawTarget(play.problems[play.index]!)),
-        synth: synthOf(),
-      })
+      sayChinese(zhCount(seesawTarget(play.problems[play.index]!)))
     })
   }
 
@@ -1780,10 +1856,7 @@ export function createAppSession(
     withBowl((play) => {
       if (!tapBowlHelp(play)) return
       persistAll()
-      speakChinese({
-        text: zhCount(bowlTotal(play.problems[play.index]!)),
-        synth: synthOf(),
-      })
+      sayChinese(zhCount(bowlTotal(play.problems[play.index]!)))
     })
   }
 
@@ -1911,10 +1984,7 @@ export function createAppSession(
     withTrain((play) => {
       if (!tapTrainHelp(play)) return
       persistAll()
-      speakChinese({
-        text: zhCount(currentTrainProblem(play).target),
-        synth: synthOf(),
-      })
+      sayChinese(zhCount(currentTrainProblem(play).target))
     })
   }
 
@@ -2039,10 +2109,7 @@ export function createAppSession(
       const p = currentSquirrelProblem(play)
       const w1 = p.op1 === '+' ? '加' : '减'
       const w2 = p.op2 === '+' ? '加' : '减'
-      speakChinese({
-        text: `${zhCount(p.start)}，${w1}${zhCount(p.step1)}，再${w2}${zhCount(p.step2)}`,
-        synth: synthOf(),
-      })
+      sayChinese(`${zhCount(p.start)}，${w1}${zhCount(p.step1)}，再${w2}${zhCount(p.step2)}`)
     })
   }
 
@@ -2162,13 +2229,26 @@ export function createAppSession(
     })
   }
 
+  function clockSpeak() {
+    withClock((play) => {
+      const p = currentClockProblem(play)
+      if (play.motion === 'ring') {
+        sayChinese(formatClockChinese(p.target))
+        return
+      }
+      sayChinese('看看短红针和长绿针，现在是几点呢')
+    })
+  }
+
   function clockChoose(key: string) {
     withClock((play) => {
+      const target = currentClockProblem(play).target
       const result = chooseClockTime(play, key)
       if (result === 'locked' || result === 'invalid') return
       persistAll()
       if (result === 'correct') {
         sound.play('correct')
+        sayChinese(formatClockChinese(target))
         queueClock(CLOCK_RING_MS, () => {
           const current = state.clock
           if (!current?.moving) return
@@ -2296,6 +2376,18 @@ export function createAppSession(
     })
   }
 
+  function shopSpeak() {
+    withShop((play) => {
+      const p = currentShopProblem(play)
+      const item = shopItemOf(p.item)
+      if (p.kind === 'change') {
+        sayChinese(`买${item.name}${p.price}元，客人付了${p.paid}元，要找多少钱`)
+        return
+      }
+      sayChinese(`买${item.name}要${p.price}元，请放硬币付钱`)
+    })
+  }
+
   function shopConfirm() {
     withShop((play) => {
       const result = confirmShop(play)
@@ -2360,6 +2452,17 @@ export function createAppSession(
         sound.play('tap')
         persistAll()
       }
+    })
+  }
+
+  function gridSpeak() {
+    withGrid((play) => {
+      const p = currentGridProblem(play)
+      if (p.kind === 'cross') {
+        sayChinese('看看百数表，问号格里应该填几')
+        return
+      }
+      sayChinese('找找数字规律，问号格里应该填几')
     })
   }
 
@@ -2457,6 +2560,7 @@ export function createAppSession(
     unlockedStickers: () => currentUnlocked(),
     openAlbum,
     closeAlbum,
+    playAlbumTap,
     setSoundEnabled,
     tapDigit,
     tapDelete,
@@ -2467,6 +2571,11 @@ export function createAppSession(
     setMode,
     setRangeMax,
     applyPracticeRange,
+    applyPracticeMode,
+    applyTenboxMode,
+    applySquirrelMode,
+    applyClockFilter,
+    applyShopFilter,
     restartPracticeRound,
     anotherRound,
     openPractice,
@@ -2511,6 +2620,7 @@ export function createAppSession(
     anotherClock,
     clockChoose,
     clockToggleHint,
+    clockSpeak,
     flushClockMove,
     openDigital,
     anotherDigital,
@@ -2524,6 +2634,7 @@ export function createAppSession(
     shopUndoCoin,
     shopClearTray,
     shopToggleHint,
+    shopSpeak,
     shopConfirm,
     flushShopMove,
     openGrid,
@@ -2532,6 +2643,7 @@ export function createAppSession(
     gridTapDelete,
     gridTapConfirm,
     gridToggleHint,
+    gridSpeak,
     flushGridMove,
     requestReset,
     cancelReset,

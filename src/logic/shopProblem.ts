@@ -83,15 +83,21 @@ export function isShopProblem(raw: unknown): raw is ShopProblem {
   )
 }
 
+export type ShopFilter = 'mix' | 'pay' | 'change'
+
 /**
- * 生成一局 10 题「🛒 小卖部」（5 道硬币凑钱付账 + 5 道收钱找零，用 1/5/10 元硬币在木托盘操作）
+ * 生成一局 10 题「🛒 小卖部」：
+ * - mix: 5 道硬币凑钱付账 + 5 道收钱找零（默认）
+ * - pay: 全部付钱凑硬币
+ * - change: 全部收钱找零
  */
 export function makeShopRound(
   rng: () => number = Math.random,
   count = ROUND_SIZE,
+  filter: ShopFilter = 'mix',
 ): ShopProblem[] {
   const items = shuffle([...SHOP_ITEMS], rng)
-  const payCount = Math.ceil(count / 2)
+  const payCount = filter === 'pay' ? count : filter === 'change' ? 0 : Math.ceil(count / 2)
   const changeCount = count - payCount
 
   // 付钱：既有 10 以内（如 6/7/8/9）也有十几元（如 11/12/13/15/16/17）锻炼 10+5+1 组合

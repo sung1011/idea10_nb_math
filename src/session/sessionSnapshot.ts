@@ -1,5 +1,6 @@
 import { bowlForDisk, createBowlPlay, hasBowlProgress, type BowlPlay } from '../logic/bowlMove'
 import { clockForDisk, hasClockProgress, type ClockPlay } from '../logic/clockMove'
+import type { ClockFilter } from '../logic/clockProblem'
 import { createCrocPlay, crocForDisk, hasCrocProgress, type CrocPlay } from '../logic/crocMove'
 import { makeCrocRound } from '../logic/crocProblem'
 import { digitalForDisk, hasDigitalProgress, type DigitalPlay } from '../logic/digitalMove'
@@ -8,6 +9,7 @@ import { gridForDisk, hasGridProgress, type GridPlay } from '../logic/gridMove'
 import { makeNoZeroRound, normalizeRange, ROUND_SIZE, type Mode, type Problem } from '../logic/makeProblem'
 import { hasSeesawProgress, seesawForDisk, type SeesawPlay } from '../logic/seesawMove'
 import { hasShopProgress, shopForDisk, type ShopPlay } from '../logic/shopMove'
+import type { ShopFilter } from '../logic/shopProblem'
 import {
   createSquirrelPlay,
   hasSquirrelProgress,
@@ -15,7 +17,7 @@ import {
   type SquirrelPlay,
 } from '../logic/squirrelMove'
 import { makeSquirrelRound } from '../logic/squirrelProblem'
-import { isStickerId, type StickerBag, type StickerId } from '../logic/stickerPool'
+import { isStickerId, parseStickerCounts, type StickerBag, type StickerId } from '../logic/stickerPool'
 import {
   createTenboxPlay,
   hasTenboxProgress,
@@ -63,6 +65,8 @@ export type AppState = {
   view: View
   albumOpen: boolean
   mode: Mode
+  clockFilter: ClockFilter
+  shopFilter: ShopFilter
   problems: Problem[]
   index: number
   input: string
@@ -237,10 +241,31 @@ export function statsOnly(data: SaveData): SaveData {
     ...(data.unlockedStickers && data.unlockedStickers.length > 0
       ? { unlockedStickers: data.unlockedStickers }
       : {}),
+    ...(() => {
+      const counts = parseStickerCounts(data.stickerCounts)
+      return Object.keys(counts).length > 0 ? { stickerCounts: counts } : {}
+    })(),
     ...(data.missedKeys && data.missedKeys.length > 0 ? { missedKeys: data.missedKeys } : {}),
     ...(data.soundEnabled === false ? { soundEnabled: false } : {}),
     play: data.play ?? null,
   }
+}
+
+export function playProgressMap(state: AppState): Partial<Record<import('../logic/playKind').PlayKind, number>> {
+  const out: Partial<Record<import('../logic/playKind').PlayKind, number>> = {}
+  if (hasRoundProgress(state)) out.practice = state.index + 1
+  if (state.seesaw && hasSeesawProgress(state.seesaw)) out.seesaw = state.seesaw.index + 1
+  if (state.bowl && hasBowlProgress(state.bowl)) out.bowl = state.bowl.index + 1
+  if (state.frog && hasFrogProgress(state.frog)) out.frog = state.frog.index + 1
+  if (state.train && hasTrainProgress(state.train)) out.train = state.train.index + 1
+  if (state.croc && hasCrocProgress(state.croc)) out.croc = state.croc.index + 1
+  if (state.squirrel && hasSquirrelProgress(state.squirrel)) out.squirrel = state.squirrel.index + 1
+  if (state.tenbox && hasTenboxProgress(state.tenbox)) out.tenbox = state.tenbox.index + 1
+  if (state.clock && hasClockProgress(state.clock)) out.clock = state.clock.index + 1
+  if (state.digital && hasDigitalProgress(state.digital)) out.digital = state.digital.index + 1
+  if (state.shop && hasShopProgress(state.shop)) out.shop = state.shop.index + 1
+  if (state.grid && hasGridProgress(state.grid)) out.grid = state.grid.index + 1
+  return out
 }
 
 export function buildPlaySnapshot(

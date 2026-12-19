@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import blockHint from '../components/blockHint.vue'
 import numberKeypad from '../components/numberKeypad.vue'
 import progressLabel from '../components/progressLabel.vue'
-import { DEFAULT_RANGE, type Problem } from '../logic/makeProblem'
+import { DEFAULT_RANGE, type Mode, type Problem } from '../logic/makeProblem'
 
 const props = defineProps<{
   problem: Problem
@@ -14,6 +14,7 @@ const props = defineProps<{
   feedback: string
   locked: boolean
   rangeMax?: number
+  mode?: Mode
   hasProgress?: boolean
 }>()
 
@@ -23,11 +24,23 @@ const emit = defineEmits<{
   confirm: []
   hint: []
   range: [value: string]
+  mode: [value: Mode]
   restartRange: [value: string]
 }>()
 
 const presets = [10, 20, 50, 100] as const
+const modeChoices: { id: Mode; label: string }[] = [
+  { id: 'mix', label: '加减混合' },
+  { id: 'add', label: '只练加法' },
+  { id: 'sub', label: '只练减法' },
+]
 const effectiveRange = computed(() => props.rangeMax ?? DEFAULT_RANGE)
+const effectiveMode = computed<Mode>(() => props.mode ?? 'mix')
+const rangeBadge = computed(() => {
+  if (effectiveMode.value === 'add') return `${effectiveRange.value} 以内 · 加`
+  if (effectiveMode.value === 'sub') return `${effectiveRange.value} 以内 · 减`
+  return `${effectiveRange.value} 以内`
+})
 const rangeOpen = ref(false)
 const rangeDraft = ref(String(effectiveRange.value))
 
@@ -57,6 +70,10 @@ function commitRange() {
 function pickPreset(value: number) {
   rangeDraft.value = String(value)
   emit('range', String(value))
+}
+
+function pickMode(value: Mode) {
+  emit('mode', value)
 }
 
 function commitAndClose() {
@@ -101,7 +118,7 @@ function restartNow() {
         :class="{ active: rangeOpen }"
         data-practice-range-toggle
         :aria-expanded="rangeOpen"
-        aria-label="算式范围设置"
+        aria-label="算式范围与加减设置"
         @click="toggleRange"
       >
         <svg class="slider-icon" viewBox="0 0 22 22" aria-hidden="true">
@@ -110,11 +127,24 @@ function restartNow() {
           <line x1="3" y1="15" x2="19" y2="15" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round" />
           <circle cx="14.5" cy="15" r="3.4" fill="#3bb8a8" stroke="#3b2a1a" stroke-width="1.9" />
         </svg>
-        <span>{{ effectiveRange }} 以内</span>
+        <span>{{ rangeBadge }}</span>
       </button>
     </div>
 
     <div v-if="rangeOpen" class="range-panel" data-practice-range-panel>
+      <div class="mode-row" role="group" aria-label="加减法切换">
+        <button
+          v-for="item in modeChoices"
+          :key="item.id"
+          type="button"
+          class="preset-chip"
+          :class="{ on: effectiveMode === item.id }"
+          :data-practice-mode="item.id"
+          @click="pickMode(item.id)"
+        >
+          {{ item.label }}
+        </button>
+      </div>
       <div class="preset-row" role="group" aria-label="快捷算式范围">
         <button
           v-for="item in presets"
@@ -305,6 +335,12 @@ function restartNow() {
   border-radius: 22px;
   background: linear-gradient(180deg, #fffcf5 0%, #f5e2c3 100%);
   box-shadow: var(--bevel-wood);
+}
+
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
 }
 
 .preset-row {

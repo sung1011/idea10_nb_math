@@ -7,9 +7,17 @@ import updatePopover from './components/updatePopover.vue'
 import { useAppVersions } from './composables/useAppVersions'
 import { useInstallPrompt } from './composables/useInstallPrompt'
 import { playKindOf } from './logic/playKind'
-import { displayStickerId, resolveUnlockedStickers } from './logic/stickerPool'
+import {
+  displayStickerId,
+  resolveStickerCounts,
+  resolveUnlockedStickers,
+} from './logic/stickerPool'
 import { createAppSession } from './session/appSession'
-import { hasRoundProgress, totalCompletedRounds } from './session/sessionSnapshot'
+import {
+  hasRoundProgress,
+  playProgressMap,
+  totalCompletedRounds,
+} from './session/sessionSnapshot'
 import bowlCompleteView from './views/bowlCompleteView.vue'
 import bowlView from './views/bowlView.vue'
 import clockView from './views/clockView.vue'
@@ -35,6 +43,7 @@ const session = createAppSession()
 const state = reactive(session.state)
 const problem = computed(() => state.problems[state.index])
 const practiceHasProgress = computed(() => hasRoundProgress(state))
+const progressMap = computed(() => playProgressMap(state))
 const versions = useAppVersions()
 const install = useInstallPrompt()
 const { pending, history, updating, applyUpdate } = versions
@@ -80,6 +89,12 @@ const unlockedList = computed(() =>
     ],
   }),
 )
+const stickerCounts = computed(() =>
+  resolveStickerCounts({
+    saved: state.stats.stickerCounts,
+    unlocked: unlockedList.value,
+  }),
+)
 
 function onKey(event: KeyboardEvent) {
   session.handleKeydown(event)
@@ -116,6 +131,7 @@ onUnmounted(() => {
       <play-switch
         v-if="playKind"
         :value="playKind"
+        :progress-map="progressMap"
         @change="session.switchPlay"
       />
       <p v-else class="brand">设置</p>
@@ -174,12 +190,14 @@ onUnmounted(() => {
       :feedback="state.feedback"
       :locked="state.locked"
       :range-max="state.stats.rangeMax"
+      :mode="state.mode"
       :has-progress="practiceHasProgress"
       @digit="session.tapDigit"
       @del="session.tapDelete"
       @confirm="session.tapConfirm"
       @hint="session.toggleHint"
       @range="session.applyPracticeRange"
+      @mode="session.applyPracticeMode"
       @restart-range="session.restartPracticeRound"
     />
 
@@ -275,11 +293,13 @@ onUnmounted(() => {
     <squirrel-view
       v-else-if="state.view === 'squirrel' && state.squirrel"
       :play="state.squirrel"
+      :mode="state.mode"
       @digit="session.squirrelTapDigit"
       @del="session.squirrelTapDelete"
       @confirm="session.squirrelTapConfirm"
       @hint="session.squirrelToggleHint"
       @speak="session.squirrelSpeak"
+      @mode="session.applySquirrelMode"
     />
 
     <squirrel-complete-view
@@ -293,10 +313,12 @@ onUnmounted(() => {
     <tenbox-view
       v-else-if="state.view === 'tenbox' && state.tenbox"
       :play="state.tenbox"
+      :mode="state.mode"
       @digit="session.tenboxTapDigit"
       @del="session.tenboxTapDelete"
       @confirm="session.tenboxTapConfirm"
       @hint="session.tenboxToggleHint"
+      @mode="session.applyTenboxMode"
     />
 
     <round-complete
@@ -310,8 +332,11 @@ onUnmounted(() => {
     <clock-view
       v-else-if="state.view === 'clock' && state.clock"
       :play="state.clock"
+      :filter="state.clockFilter"
       @choose="session.clockChoose"
       @hint="session.clockToggleHint"
+      @speak="session.clockSpeak"
+      @filter="session.applyClockFilter"
     />
 
     <round-complete
@@ -340,10 +365,13 @@ onUnmounted(() => {
     <shop-view
       v-else-if="state.view === 'shop' && state.shop"
       :play="state.shop"
+      :filter="state.shopFilter"
       @add-coin="session.shopAddCoin"
       @remove-coin="session.shopRemoveCoinAt"
       @clear="session.shopClearTray"
       @hint="session.shopToggleHint"
+      @speak="session.shopSpeak"
+      @filter="session.applyShopFilter"
       @confirm="session.shopConfirm"
     />
 
@@ -362,6 +390,7 @@ onUnmounted(() => {
       @del="session.gridTapDelete"
       @confirm="session.gridTapConfirm"
       @hint="session.gridToggleHint"
+      @speak="session.gridSpeak"
     />
 
     <round-complete
@@ -397,7 +426,9 @@ onUnmounted(() => {
     <sticker-album
       v-if="state.albumOpen"
       :unlocked="unlockedList"
+      :counts="stickerCounts"
       @close="session.closeAlbum"
+      @tap="session.playAlbumTap"
     />
   </div>
 </template>
