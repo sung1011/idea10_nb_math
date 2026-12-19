@@ -32,6 +32,10 @@ describe('玩法下拉', () => {
       'train',
       'croc',
       'squirrel',
+      'tenbox',
+      'clock',
+      'shop',
+      'grid',
       'bus',
     ])
     expect([...select.options].map((item) => item.textContent?.trim())).toEqual([
@@ -42,6 +46,10 @@ describe('玩法下拉', () => {
       '🚂 小火车',
       '🐊 小鳄鱼',
       '🐿️ 小松鼠',
+      '📦 凑十箱',
+      '🕰️ 小闹钟',
+      '🛒 小卖部',
+      '🧩 百数表',
       '🚌 坐车',
     ])
     expect(select.value).toBe('practice')
@@ -56,6 +64,10 @@ describe('玩法下拉', () => {
       ['train', '🚂 小火车'],
       ['croc', '🐊 小鳄鱼'],
       ['squirrel', '🐿️ 小松鼠'],
+      ['tenbox', '📦 凑十箱'],
+      ['clock', '🕰️ 小闹钟'],
+      ['shop', '🛒 小卖部'],
+      ['grid', '🧩 百数表'],
     ] as const) {
       const mounted = mountSwitch(kind)
       const sel = mounted.el.querySelector('[data-play-switch]') as HTMLSelectElement

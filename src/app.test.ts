@@ -38,7 +38,19 @@ function playSwitch(el: HTMLElement) {
 
 function selectPlay(
   el: HTMLElement,
-  kind: 'practice' | 'bus' | 'seesaw' | 'bowl' | 'frog' | 'train' | 'croc' | 'squirrel',
+  kind:
+    | 'practice'
+    | 'bus'
+    | 'seesaw'
+    | 'bowl'
+    | 'frog'
+    | 'train'
+    | 'croc'
+    | 'squirrel'
+    | 'tenbox'
+    | 'clock'
+    | 'shop'
+    | 'grid',
 ) {
   const sel = playSwitch(el)
   sel.value = kind
@@ -279,6 +291,10 @@ describe('界面响应', () => {
       'train',
       'croc',
       'squirrel',
+      'tenbox',
+      'clock',
+      'shop',
+      'grid',
       'bus',
     ])
     expect([...home.options].map((item) => item.textContent?.trim())).toEqual([
@@ -289,6 +305,10 @@ describe('界面响应', () => {
       '🚂 小火车',
       '🐊 小鳄鱼',
       '🐿️ 小松鼠',
+      '📦 凑十箱',
+      '🕰️ 小闹钟',
+      '🛒 小卖部',
+      '🧩 百数表',
       '🚌 坐车',
     ])
     expect(home.options[home.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
@@ -344,6 +364,24 @@ describe('界面响应', () => {
     expect(playSwitch(el).value).toBe('squirrel')
     expect(el.querySelector('[data-squirrel]')).toBeTruthy()
     expect(el.querySelector('[data-squirrel]')?.getAttribute('data-door')).toBe('closed')
+    selectPlay(el, 'tenbox')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('tenbox')
+    expect(el.querySelector('[data-tenbox]')).toBeTruthy()
+    selectPlay(el, 'clock')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('clock')
+    expect(el.querySelector('[data-clock]')).toBeTruthy()
+    expect(el.querySelectorAll('[data-clock-choice]')).toHaveLength(4)
+    selectPlay(el, 'shop')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('shop')
+    expect(el.querySelector('[data-shop]')).toBeTruthy()
+    expect(el.querySelectorAll('[data-shop-coin]')).toHaveLength(3)
+    selectPlay(el, 'grid')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('grid')
+    expect(el.querySelector('[data-grid]')).toBeTruthy()
     selectPlay(el, 'bus')
     await nextTick()
     expect(playSwitch(el).value).toBe('bus')

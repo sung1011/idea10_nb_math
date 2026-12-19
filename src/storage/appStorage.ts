@@ -41,6 +41,18 @@ export type SaveData = {
   squirrelRoundsCompleted?: number
   squirrelFirstTryCorrect?: number
   squirrelHintCount?: number
+  tenboxRoundsCompleted?: number
+  tenboxFirstTryCorrect?: number
+  tenboxHintCount?: number
+  clockRoundsCompleted?: number
+  clockFirstTryCorrect?: number
+  clockHintCount?: number
+  shopRoundsCompleted?: number
+  shopFirstTryCorrect?: number
+  shopHintCount?: number
+  gridRoundsCompleted?: number
+  gridFirstTryCorrect?: number
+  gridHintCount?: number
   stickerBag: StickerId[]
   stickerBagNext: number
   unlockedStickers?: StickerId[]
@@ -146,6 +158,26 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
   const squirrelFirstTryCorrect =
     rec.squirrelFirstTryCorrect == null ? 0 : nonNegInt(rec.squirrelFirstTryCorrect)
   const squirrelHintCount = rec.squirrelHintCount == null ? 0 : nonNegInt(rec.squirrelHintCount)
+  const tenboxRoundsCompleted =
+    rec.tenboxRoundsCompleted == null ? 0 : nonNegInt(rec.tenboxRoundsCompleted)
+  const tenboxFirstTryCorrect =
+    rec.tenboxFirstTryCorrect == null ? 0 : nonNegInt(rec.tenboxFirstTryCorrect)
+  const tenboxHintCount = rec.tenboxHintCount == null ? 0 : nonNegInt(rec.tenboxHintCount)
+  const clockRoundsCompleted =
+    rec.clockRoundsCompleted == null ? 0 : nonNegInt(rec.clockRoundsCompleted)
+  const clockFirstTryCorrect =
+    rec.clockFirstTryCorrect == null ? 0 : nonNegInt(rec.clockFirstTryCorrect)
+  const clockHintCount = rec.clockHintCount == null ? 0 : nonNegInt(rec.clockHintCount)
+  const shopRoundsCompleted =
+    rec.shopRoundsCompleted == null ? 0 : nonNegInt(rec.shopRoundsCompleted)
+  const shopFirstTryCorrect =
+    rec.shopFirstTryCorrect == null ? 0 : nonNegInt(rec.shopFirstTryCorrect)
+  const shopHintCount = rec.shopHintCount == null ? 0 : nonNegInt(rec.shopHintCount)
+  const gridRoundsCompleted =
+    rec.gridRoundsCompleted == null ? 0 : nonNegInt(rec.gridRoundsCompleted)
+  const gridFirstTryCorrect =
+    rec.gridFirstTryCorrect == null ? 0 : nonNegInt(rec.gridFirstTryCorrect)
+  const gridHintCount = rec.gridHintCount == null ? 0 : nonNegInt(rec.gridHintCount)
   const bag = parseStickerBag(rec.stickerBag, rec.stickerBagNext)
   const unlockedStickers = parseUnlockedStickers(rec.unlockedStickers)
   const missedKeys = parseMissedKeys(rec.missedKeys)
@@ -171,7 +203,19 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     crocHintCount == null ||
     squirrelRoundsCompleted == null ||
     squirrelFirstTryCorrect == null ||
-    squirrelHintCount == null
+    squirrelHintCount == null ||
+    tenboxRoundsCompleted == null ||
+    tenboxFirstTryCorrect == null ||
+    tenboxHintCount == null ||
+    clockRoundsCompleted == null ||
+    clockFirstTryCorrect == null ||
+    clockHintCount == null ||
+    shopRoundsCompleted == null ||
+    shopFirstTryCorrect == null ||
+    shopHintCount == null ||
+    gridRoundsCompleted == null ||
+    gridFirstTryCorrect == null ||
+    gridHintCount == null
   ) {
     return null
   }
@@ -204,6 +248,18 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     ...(squirrelRoundsCompleted > 0 ? { squirrelRoundsCompleted } : {}),
     ...(squirrelFirstTryCorrect > 0 ? { squirrelFirstTryCorrect } : {}),
     ...(squirrelHintCount > 0 ? { squirrelHintCount } : {}),
+    ...(tenboxRoundsCompleted > 0 ? { tenboxRoundsCompleted } : {}),
+    ...(tenboxFirstTryCorrect > 0 ? { tenboxFirstTryCorrect } : {}),
+    ...(tenboxHintCount > 0 ? { tenboxHintCount } : {}),
+    ...(clockRoundsCompleted > 0 ? { clockRoundsCompleted } : {}),
+    ...(clockFirstTryCorrect > 0 ? { clockFirstTryCorrect } : {}),
+    ...(clockHintCount > 0 ? { clockHintCount } : {}),
+    ...(shopRoundsCompleted > 0 ? { shopRoundsCompleted } : {}),
+    ...(shopFirstTryCorrect > 0 ? { shopFirstTryCorrect } : {}),
+    ...(shopHintCount > 0 ? { shopHintCount } : {}),
+    ...(gridRoundsCompleted > 0 ? { gridRoundsCompleted } : {}),
+    ...(gridFirstTryCorrect > 0 ? { gridFirstTryCorrect } : {}),
+    ...(gridHintCount > 0 ? { gridHintCount } : {}),
     stickerBag: bag.order,
     stickerBagNext: bag.next,
     ...(unlockedStickers.length > 0 ? { unlockedStickers } : {}),

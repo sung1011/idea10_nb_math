@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive } from 'vue'
 import playSwitch from './components/playSwitch.vue'
+import roundComplete from './components/roundComplete.vue'
 import stickerAlbum from './components/stickerAlbum.vue'
 import updatePopover from './components/updatePopover.vue'
 import { useAppVersions } from './composables/useAppVersions'
@@ -13,17 +14,21 @@ import bowlCompleteView from './views/bowlCompleteView.vue'
 import bowlView from './views/bowlView.vue'
 import busCompleteView from './views/busCompleteView.vue'
 import busView from './views/busView.vue'
+import clockView from './views/clockView.vue'
 import completeView from './views/completeView.vue'
 import crocCompleteView from './views/crocCompleteView.vue'
 import crocView from './views/crocView.vue'
 import frogCompleteView from './views/frogCompleteView.vue'
 import frogView from './views/frogView.vue'
+import gridView from './views/gridView.vue'
 import parentSettingsView from './views/parentSettingsView.vue'
 import practiceView from './views/practiceView.vue'
 import seesawCompleteView from './views/seesawCompleteView.vue'
 import seesawView from './views/seesawView.vue'
+import shopView from './views/shopView.vue'
 import squirrelCompleteView from './views/squirrelCompleteView.vue'
 import squirrelView from './views/squirrelView.vue'
+import tenboxView from './views/tenboxView.vue'
 import trainCompleteView from './views/trainCompleteView.vue'
 import trainView from './views/trainView.vue'
 
@@ -51,6 +56,10 @@ const frogStickerId = computed(() => displayStickerId(state.frogSticker, true))
 const trainStickerId = computed(() => displayStickerId(state.trainSticker, true))
 const crocStickerId = computed(() => displayStickerId(state.crocSticker, true))
 const squirrelStickerId = computed(() => displayStickerId(state.squirrelSticker, true))
+const tenboxStickerId = computed(() => displayStickerId(state.tenboxSticker, true))
+const clockStickerId = computed(() => displayStickerId(state.clockSticker, true))
+const shopStickerId = computed(() => displayStickerId(state.shopSticker, true))
+const gridStickerId = computed(() => displayStickerId(state.gridSticker, true))
 const unlockedList = computed(() =>
   resolveUnlockedStickers({
     saved: state.stats.unlockedStickers,
@@ -65,6 +74,10 @@ const unlockedList = computed(() =>
       state.trainSticker || undefined,
       state.crocSticker || undefined,
       state.squirrelSticker || undefined,
+      state.tenboxSticker || undefined,
+      state.clockSticker || undefined,
+      state.shopSticker || undefined,
+      state.gridSticker || undefined,
     ],
   }),
 )
@@ -300,6 +313,73 @@ onUnmounted(() => {
       :sticker-id="squirrelStickerId"
       :unlocked-count="unlockedList.length"
       @again="session.anotherSquirrel"
+      @album="session.openAlbum"
+    />
+
+    <tenbox-view
+      v-else-if="state.view === 'tenbox' && state.tenbox"
+      :play="state.tenbox"
+      @digit="session.tenboxTapDigit"
+      @del="session.tenboxTapDelete"
+      @confirm="session.tenboxTapConfirm"
+      @hint="session.tenboxToggleHint"
+    />
+
+    <round-complete
+      v-else-if="state.view === 'tenboxComplete'"
+      :sticker-id="tenboxStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherTenbox"
+      @album="session.openAlbum"
+    />
+
+    <clock-view
+      v-else-if="state.view === 'clock' && state.clock"
+      :play="state.clock"
+      @choose="session.clockChoose"
+      @hint="session.clockToggleHint"
+    />
+
+    <round-complete
+      v-else-if="state.view === 'clockComplete'"
+      :sticker-id="clockStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherClock"
+      @album="session.openAlbum"
+    />
+
+    <shop-view
+      v-else-if="state.view === 'shop' && state.shop"
+      :play="state.shop"
+      @add-coin="session.shopAddCoin"
+      @remove-coin="session.shopRemoveCoinAt"
+      @clear="session.shopClearTray"
+      @hint="session.shopToggleHint"
+      @confirm="session.shopConfirm"
+    />
+
+    <round-complete
+      v-else-if="state.view === 'shopComplete'"
+      :sticker-id="shopStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherShop"
+      @album="session.openAlbum"
+    />
+
+    <grid-view
+      v-else-if="state.view === 'grid' && state.grid"
+      :play="state.grid"
+      @digit="session.gridTapDigit"
+      @del="session.gridTapDelete"
+      @confirm="session.gridTapConfirm"
+      @hint="session.gridToggleHint"
+    />
+
+    <round-complete
+      v-else-if="state.view === 'gridComplete'"
+      :sticker-id="gridStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherGrid"
       @album="session.openAlbum"
     />
 

@@ -19,10 +19,18 @@ describe('玩法种类', () => {
     expect(playKindOf('crocComplete')).toBe('croc')
     expect(playKindOf('squirrel')).toBe('squirrel')
     expect(playKindOf('squirrelComplete')).toBe('squirrel')
+    expect(playKindOf('tenbox')).toBe('tenbox')
+    expect(playKindOf('tenboxComplete')).toBe('tenbox')
+    expect(playKindOf('clock')).toBe('clock')
+    expect(playKindOf('clockComplete')).toBe('clock')
+    expect(playKindOf('shop')).toBe('shop')
+    expect(playKindOf('shopComplete')).toBe('shop')
+    expect(playKindOf('grid')).toBe('grid')
+    expect(playKindOf('gridComplete')).toBe('grid')
     expect(playKindOf('settings')).toBeNull()
   })
 
-  it('下拉八项固定为算式跷跷板小老鼠青蛙小火车小鳄鱼小松鼠坐车', () => {
+  it('下拉十二项固定顺序且坐车排在最后', () => {
     expect(PLAY_OPTIONS.map((item) => item.id)).toEqual([
       'practice',
       'seesaw',
@@ -31,6 +39,10 @@ describe('玩法种类', () => {
       'train',
       'croc',
       'squirrel',
+      'tenbox',
+      'clock',
+      'shop',
+      'grid',
       'bus',
     ])
     expect(PLAY_OPTIONS.map((item) => item.label)).toEqual([
@@ -41,14 +53,17 @@ describe('玩法种类', () => {
       '🚂 小火车',
       '🐊 小鳄鱼',
       '🐿️ 小松鼠',
+      '📦 凑十箱',
+      '🕰️ 小闹钟',
+      '🛒 小卖部',
+      '🧩 百数表',
       '🚌 坐车',
     ])
     expect(isPlayKind('practice')).toBe(true)
-    expect(isPlayKind('bowl')).toBe(true)
-    expect(isPlayKind('frog')).toBe(true)
-    expect(isPlayKind('train')).toBe(true)
-    expect(isPlayKind('croc')).toBe(true)
-    expect(isPlayKind('squirrel')).toBe(true)
+    expect(isPlayKind('tenbox')).toBe(true)
+    expect(isPlayKind('clock')).toBe(true)
+    expect(isPlayKind('shop')).toBe(true)
+    expect(isPlayKind('grid')).toBe(true)
     expect(isPlayKind('math')).toBe(false)
   })
 })

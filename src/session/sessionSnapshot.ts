@@ -1,10 +1,13 @@
 import { bowlForDisk, createBowlPlay, hasBowlProgress, type BowlPlay } from '../logic/bowlMove'
 import { hasBusProgress as playHasProgress, type BusPlay } from '../logic/busMove'
+import { clockForDisk, hasClockProgress, type ClockPlay } from '../logic/clockMove'
 import { createCrocPlay, crocForDisk, hasCrocProgress, type CrocPlay } from '../logic/crocMove'
 import { makeCrocRound } from '../logic/crocProblem'
 import { frogForDisk, hasFrogProgress, type FrogPlay } from '../logic/frogMove'
+import { gridForDisk, hasGridProgress, type GridPlay } from '../logic/gridMove'
 import { makeNoZeroRound, normalizeRange, ROUND_SIZE, type Mode, type Problem } from '../logic/makeProblem'
 import { hasSeesawProgress, seesawForDisk, type SeesawPlay } from '../logic/seesawMove'
+import { hasShopProgress, shopForDisk, type ShopPlay } from '../logic/shopMove'
 import {
   createSquirrelPlay,
   hasSquirrelProgress,
@@ -13,6 +16,13 @@ import {
 } from '../logic/squirrelMove'
 import { makeSquirrelRound } from '../logic/squirrelProblem'
 import { isStickerId, type StickerBag, type StickerId } from '../logic/stickerPool'
+import {
+  createTenboxPlay,
+  hasTenboxProgress,
+  tenboxForDisk,
+  type TenboxPlay,
+} from '../logic/tenboxMove'
+import { makeTenboxRound } from '../logic/tenboxProblem'
 import { hasTrainProgress, trainForDisk, type TrainPlay } from '../logic/trainMove'
 import { STORAGE_VERSION, type SaveData } from '../storage/appStorage'
 import {
@@ -41,6 +51,14 @@ export type View =
   | 'crocComplete'
   | 'squirrel'
   | 'squirrelComplete'
+  | 'tenbox'
+  | 'tenboxComplete'
+  | 'clock'
+  | 'clockComplete'
+  | 'shop'
+  | 'shopComplete'
+  | 'grid'
+  | 'gridComplete'
 
 export type AppState = {
   view: View
@@ -72,6 +90,10 @@ export type AppState = {
   trainSticker: StickerId | ''
   crocSticker: StickerId | ''
   squirrelSticker: StickerId | ''
+  tenboxSticker: StickerId | ''
+  clockSticker: StickerId | ''
+  shopSticker: StickerId | ''
+  gridSticker: StickerId | ''
   stickerBag: StickerBag
   bus: BusPlay | null
   seesaw: SeesawPlay | null
@@ -80,6 +102,10 @@ export type AppState = {
   train: TrainPlay | null
   croc: CrocPlay | null
   squirrel: SquirrelPlay | null
+  tenbox: TenboxPlay | null
+  clock: ClockPlay | null
+  shop: ShopPlay | null
+  grid: GridPlay | null
 }
 
 export function hasRoundProgress(state: AppState): boolean {
@@ -103,7 +129,11 @@ export function hasBusyProgress(state: AppState): boolean {
     hasFrogProgress(state.frog) ||
     hasTrainProgress(state.train) ||
     hasCrocProgress(state.croc) ||
-    hasSquirrelProgress(state.squirrel)
+    hasSquirrelProgress(state.squirrel) ||
+    hasTenboxProgress(state.tenbox) ||
+    hasClockProgress(state.clock) ||
+    hasShopProgress(state.shop) ||
+    hasGridProgress(state.grid)
   )
 }
 
@@ -124,7 +154,11 @@ export function totalCompletedRounds(stats: SaveData): number {
     (stats.frogRoundsCompleted ?? 0) +
     (stats.trainRoundsCompleted ?? 0) +
     (stats.crocRoundsCompleted ?? 0) +
-    (stats.squirrelRoundsCompleted ?? 0)
+    (stats.squirrelRoundsCompleted ?? 0) +
+    (stats.tenboxRoundsCompleted ?? 0) +
+    (stats.clockRoundsCompleted ?? 0) +
+    (stats.shopRoundsCompleted ?? 0) +
+    (stats.gridRoundsCompleted ?? 0)
   )
 }
 
@@ -138,6 +172,18 @@ export function statsOnly(data: SaveData): SaveData {
   const squirrelRounds = data.squirrelRoundsCompleted ?? 0
   const squirrelFirst = data.squirrelFirstTryCorrect ?? 0
   const squirrelHints = data.squirrelHintCount ?? 0
+  const tenboxRounds = data.tenboxRoundsCompleted ?? 0
+  const tenboxFirst = data.tenboxFirstTryCorrect ?? 0
+  const tenboxHints = data.tenboxHintCount ?? 0
+  const clockRounds = data.clockRoundsCompleted ?? 0
+  const clockFirst = data.clockFirstTryCorrect ?? 0
+  const clockHints = data.clockHintCount ?? 0
+  const shopRounds = data.shopRoundsCompleted ?? 0
+  const shopFirst = data.shopFirstTryCorrect ?? 0
+  const shopHints = data.shopHintCount ?? 0
+  const gridRounds = data.gridRoundsCompleted ?? 0
+  const gridFirst = data.gridFirstTryCorrect ?? 0
+  const gridHints = data.gridHintCount ?? 0
   return {
     version: STORAGE_VERSION,
     mode: data.mode,
@@ -168,6 +214,18 @@ export function statsOnly(data: SaveData): SaveData {
     ...(squirrelRounds > 0 ? { squirrelRoundsCompleted: squirrelRounds } : {}),
     ...(squirrelFirst > 0 ? { squirrelFirstTryCorrect: squirrelFirst } : {}),
     ...(squirrelHints > 0 ? { squirrelHintCount: squirrelHints } : {}),
+    ...(tenboxRounds > 0 ? { tenboxRoundsCompleted: tenboxRounds } : {}),
+    ...(tenboxFirst > 0 ? { tenboxFirstTryCorrect: tenboxFirst } : {}),
+    ...(tenboxHints > 0 ? { tenboxHintCount: tenboxHints } : {}),
+    ...(clockRounds > 0 ? { clockRoundsCompleted: clockRounds } : {}),
+    ...(clockFirst > 0 ? { clockFirstTryCorrect: clockFirst } : {}),
+    ...(clockHints > 0 ? { clockHintCount: clockHints } : {}),
+    ...(shopRounds > 0 ? { shopRoundsCompleted: shopRounds } : {}),
+    ...(shopFirst > 0 ? { shopFirstTryCorrect: shopFirst } : {}),
+    ...(shopHints > 0 ? { shopHintCount: shopHints } : {}),
+    ...(gridRounds > 0 ? { gridRoundsCompleted: gridRounds } : {}),
+    ...(gridFirst > 0 ? { gridFirstTryCorrect: gridFirst } : {}),
+    ...(gridHints > 0 ? { gridHintCount: gridHints } : {}),
     stickerBag: data.stickerBag ?? [],
     stickerBagNext: data.stickerBagNext ?? 0,
     ...(data.unlockedStickers && data.unlockedStickers.length > 0
@@ -198,19 +256,24 @@ export function buildPlaySnapshot(
           ? 'croc'
           : pendingMode && (opened === 'squirrelComplete' || opened === 'squirrel')
             ? 'squirrel'
-            : state.view,
+            : pendingMode && (opened === 'tenboxComplete' || opened === 'tenbox')
+              ? 'tenbox'
+              : state.view,
     pendingMode &&
       (opened === 'complete' ||
         opened === 'bowlComplete' ||
         opened === 'crocComplete' ||
-        opened === 'squirrelComplete')
+        opened === 'squirrelComplete' ||
+        opened === 'tenboxComplete')
       ? opened === 'bowlComplete'
         ? 'bowl'
         : opened === 'crocComplete'
           ? 'croc'
           : opened === 'squirrelComplete'
             ? 'squirrel'
-            : 'practice'
+            : opened === 'tenboxComplete'
+              ? 'tenbox'
+              : 'practice'
       : opened,
     pendingMode ? false : state.settled,
   )
@@ -241,6 +304,16 @@ export function buildPlaySnapshot(
     : state.squirrel
       ? squirrelForDisk(state.squirrel)
       : null
+  const tenbox = pendingMode
+    ? state.tenbox
+      ? createTenboxPlay(makeTenboxRound(state.mode, rng))
+      : null
+    : state.tenbox
+      ? tenboxForDisk(state.tenbox)
+      : null
+  const clock = state.clock ? clockForDisk(state.clock) : null
+  const shop = state.shop ? shopForDisk(state.shop) : null
+  const grid = state.grid ? gridForDisk(state.grid) : null
   return {
     view,
     practice,
@@ -251,6 +324,10 @@ export function buildPlaySnapshot(
     ...(train ? { train } : {}),
     ...(croc ? { croc } : {}),
     ...(squirrel ? { squirrel } : {}),
+    ...(tenbox ? { tenbox } : {}),
+    ...(clock ? { clock } : {}),
+    ...(shop ? { shop } : {}),
+    ...(grid ? { grid } : {}),
     ...(isStickerId(state.busSticker) ? { busSticker: state.busSticker } : {}),
     ...(isStickerId(state.seesawSticker) ? { seesawSticker: state.seesawSticker } : {}),
     ...(isStickerId(state.bowlSticker) ? { bowlSticker: state.bowlSticker } : {}),
@@ -258,5 +335,9 @@ export function buildPlaySnapshot(
     ...(isStickerId(state.trainSticker) ? { trainSticker: state.trainSticker } : {}),
     ...(isStickerId(state.crocSticker) ? { crocSticker: state.crocSticker } : {}),
     ...(isStickerId(state.squirrelSticker) ? { squirrelSticker: state.squirrelSticker } : {}),
+    ...(isStickerId(state.tenboxSticker) ? { tenboxSticker: state.tenboxSticker } : {}),
+    ...(isStickerId(state.clockSticker) ? { clockSticker: state.clockSticker } : {}),
+    ...(isStickerId(state.shopSticker) ? { shopSticker: state.shopSticker } : {}),
+    ...(isStickerId(state.gridSticker) ? { gridSticker: state.gridSticker } : {}),
   }
 }

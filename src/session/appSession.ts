@@ -116,6 +116,58 @@ import {
 } from '../logic/stickerPool'
 import { speakChinese, wrapBrowserSynth, zhCount, type SpeakSynth } from '../logic/speakTask'
 import {
+  arriveClockNext,
+  chooseClockTime,
+  CLOCK_RING_MS,
+  CLOCK_SHAKE_MS,
+  createClockPlay,
+  restoreClock,
+  toggleClockHint,
+  type ClockPlay,
+} from '../logic/clockMove'
+import { makeClockRound } from '../logic/clockProblem'
+import {
+  arriveGridNext,
+  confirmGrid,
+  createGridPlay,
+  GRID_CHEER_MS,
+  GRID_SHAKE_MS,
+  restoreGrid,
+  tapGridDelete,
+  tapGridDigit,
+  toggleGridHint,
+  type GridPlay,
+} from '../logic/gridMove'
+import { makeGridRound } from '../logic/gridProblem'
+import {
+  addShopCoin,
+  arriveShopNext,
+  clearShopTray,
+  confirmShop,
+  createShopPlay,
+  removeShopCoinAt,
+  restoreShop,
+  SHOP_CHEER_MS,
+  SHOP_HOLD_MS,
+  toggleShopHint,
+  undoShopCoin,
+  type ShopPlay,
+} from '../logic/shopMove'
+import { makeShopRound, type ShopCoin } from '../logic/shopProblem'
+import {
+  arriveTenboxNext,
+  confirmTenbox,
+  createTenboxPlay,
+  restoreTenbox,
+  tapTenboxDelete,
+  tapTenboxDigit,
+  TENBOX_CHEER_MS,
+  TENBOX_SHAKE_MS,
+  toggleTenboxHint,
+  type TenboxPlay,
+} from '../logic/tenboxMove'
+import { makeTenboxRound } from '../logic/tenboxProblem'
+import {
   arriveTrainNext,
   confirmTrain,
   createTrainPlay,
@@ -175,6 +227,14 @@ export {
   CROC_SHAKE_MS,
   SQUIRREL_CHEER_MS,
   SQUIRREL_SHAKE_MS,
+  TENBOX_CHEER_MS,
+  TENBOX_SHAKE_MS,
+  CLOCK_RING_MS,
+  CLOCK_SHAKE_MS,
+  SHOP_CHEER_MS,
+  SHOP_HOLD_MS,
+  GRID_CHEER_MS,
+  GRID_SHAKE_MS,
 }
 
 export function createAppSession(
@@ -206,6 +266,10 @@ export function createAppSession(
   let trainTimer = 0
   let crocTimer = 0
   let squirrelTimer = 0
+  let tenboxTimer = 0
+  let clockTimer = 0
+  let shopTimer = 0
+  let gridTimer = 0
   let hydrated = false
   const synthOf = () =>
     options.synth !== undefined
@@ -242,6 +306,10 @@ export function createAppSession(
     trainSticker: '',
     crocSticker: '',
     squirrelSticker: '',
+    tenboxSticker: '',
+    clockSticker: '',
+    shopSticker: '',
+    gridSticker: '',
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
     bus: null,
     seesaw: null,
@@ -250,6 +318,10 @@ export function createAppSession(
     train: null,
     croc: null,
     squirrel: null,
+    tenbox: null,
+    clock: null,
+    shop: null,
+    grid: null,
   })
 
   const sound =
@@ -301,6 +373,34 @@ export function createAppSession(
     if (squirrelTimer) {
       cancelDelay(squirrelTimer)
       squirrelTimer = 0
+    }
+  }
+
+  function clearTenboxTimer() {
+    if (tenboxTimer) {
+      cancelDelay(tenboxTimer)
+      tenboxTimer = 0
+    }
+  }
+
+  function clearClockTimer() {
+    if (clockTimer) {
+      cancelDelay(clockTimer)
+      clockTimer = 0
+    }
+  }
+
+  function clearShopTimer() {
+    if (shopTimer) {
+      cancelDelay(shopTimer)
+      shopTimer = 0
+    }
+  }
+
+  function clearGridTimer() {
+    if (gridTimer) {
+      cancelDelay(gridTimer)
+      gridTimer = 0
     }
   }
 
@@ -391,6 +491,10 @@ export function createAppSession(
         state.trainSticker || undefined,
         state.crocSticker || undefined,
         state.squirrelSticker || undefined,
+        state.tenboxSticker || undefined,
+        state.clockSticker || undefined,
+        state.shopSticker || undefined,
+        state.gridSticker || undefined,
       ],
     })
   }
@@ -756,6 +860,174 @@ export function createAppSession(
     persistAll()
   }
 
+  function finishTenbox() {
+    const play = state.tenbox
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.tenboxSticker = id
+    state.view = 'tenboxComplete'
+    persistAll({
+      ...state.stats,
+      tenboxRoundsCompleted: (state.stats.tenboxRoundsCompleted ?? 0) + 1,
+      tenboxFirstTryCorrect: (state.stats.tenboxFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      tenboxHintCount: (state.stats.tenboxHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushTenboxMove() {
+    const play = state.tenbox
+    if (!play?.moving) {
+      clearTenboxTimer()
+      return
+    }
+    clearTenboxTimer()
+    if (play.outcome === 'correct' || play.motion === 'cheer') {
+      const next = arriveTenboxNext(play)
+      if (next === 'done') finishTenbox()
+      else persistAll()
+      return
+    }
+    restoreTenbox(play)
+    persistAll()
+  }
+
+  function startTenbox() {
+    clearTenboxTimer()
+    state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng))
+    state.tenboxSticker = ''
+    cancelSpeech()
+    state.view = 'tenbox'
+    persistAll()
+  }
+
+  function finishClock() {
+    const play = state.clock
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.clockSticker = id
+    state.view = 'clockComplete'
+    persistAll({
+      ...state.stats,
+      clockRoundsCompleted: (state.stats.clockRoundsCompleted ?? 0) + 1,
+      clockFirstTryCorrect: (state.stats.clockFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      clockHintCount: (state.stats.clockHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushClockMove() {
+    const play = state.clock
+    if (!play?.moving) {
+      clearClockTimer()
+      return
+    }
+    clearClockTimer()
+    if (play.outcome === 'correct' || play.motion === 'ring') {
+      const next = arriveClockNext(play)
+      if (next === 'done') finishClock()
+      else persistAll()
+      return
+    }
+    restoreClock(play)
+    persistAll()
+  }
+
+  function startClock() {
+    clearClockTimer()
+    state.clock = createClockPlay(makeClockRound(rng))
+    state.clockSticker = ''
+    cancelSpeech()
+    state.view = 'clock'
+    persistAll()
+  }
+
+  function finishShop() {
+    const play = state.shop
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.shopSticker = id
+    state.view = 'shopComplete'
+    persistAll({
+      ...state.stats,
+      shopRoundsCompleted: (state.stats.shopRoundsCompleted ?? 0) + 1,
+      shopFirstTryCorrect: (state.stats.shopFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      shopHintCount: (state.stats.shopHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushShopMove() {
+    const play = state.shop
+    if (!play?.moving) {
+      clearShopTimer()
+      return
+    }
+    clearShopTimer()
+    if (play.outcome === 'correct' || play.motion === 'cheer') {
+      const next = arriveShopNext(play)
+      if (next === 'done') finishShop()
+      else persistAll()
+      return
+    }
+    restoreShop(play)
+    persistAll()
+  }
+
+  function startShop() {
+    clearShopTimer()
+    state.shop = createShopPlay(makeShopRound(rng))
+    state.shopSticker = ''
+    cancelSpeech()
+    state.view = 'shop'
+    persistAll()
+  }
+
+  function finishGrid() {
+    const play = state.grid
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.gridSticker = id
+    state.view = 'gridComplete'
+    persistAll({
+      ...state.stats,
+      gridRoundsCompleted: (state.stats.gridRoundsCompleted ?? 0) + 1,
+      gridFirstTryCorrect: (state.stats.gridFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      gridHintCount: (state.stats.gridHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushGridMove() {
+    const play = state.grid
+    if (!play?.moving) {
+      clearGridTimer()
+      return
+    }
+    clearGridTimer()
+    if (play.outcome === 'correct' || play.motion === 'cheer') {
+      const next = arriveGridNext(play)
+      if (next === 'done') finishGrid()
+      else persistAll()
+      return
+    }
+    restoreGrid(play)
+    persistAll()
+  }
+
+  function startGrid() {
+    clearGridTimer()
+    state.grid = createGridPlay(makeGridRound(rng))
+    state.gridSticker = ''
+    cancelSpeech()
+    state.view = 'grid'
+    persistAll()
+  }
+
   if (loaded.data.play) {
     applyPractice(loaded.data.play.practice)
     state.bus = loaded.data.play.bus
@@ -765,6 +1037,10 @@ export function createAppSession(
     state.train = loaded.data.play.train ?? null
     state.croc = loaded.data.play.croc ?? null
     state.squirrel = loaded.data.play.squirrel ?? null
+    state.tenbox = loaded.data.play.tenbox ?? null
+    state.clock = loaded.data.play.clock ?? null
+    state.shop = loaded.data.play.shop ?? null
+    state.grid = loaded.data.play.grid ?? null
     state.busSticker = loaded.data.play.busSticker ?? ''
     state.seesawSticker = loaded.data.play.seesawSticker ?? ''
     state.bowlSticker = loaded.data.play.bowlSticker ?? ''
@@ -772,6 +1048,10 @@ export function createAppSession(
     state.trainSticker = loaded.data.play.trainSticker ?? ''
     state.crocSticker = loaded.data.play.crocSticker ?? ''
     state.squirrelSticker = loaded.data.play.squirrelSticker ?? ''
+    state.tenboxSticker = loaded.data.play.tenboxSticker ?? ''
+    state.clockSticker = loaded.data.play.clockSticker ?? ''
+    state.shopSticker = loaded.data.play.shopSticker ?? ''
+    state.gridSticker = loaded.data.play.gridSticker ?? ''
     state.view = loaded.data.play.view
   } else {
     startRound(state.mode)
@@ -784,6 +1064,10 @@ export function createAppSession(
   if (state.train?.settled && !state.train.accounted) finishTrain()
   if (state.croc?.settled && !state.croc.accounted) finishCroc()
   if (state.squirrel?.settled && !state.squirrel.accounted) finishSquirrel()
+  if (state.tenbox?.settled && !state.tenbox.accounted) finishTenbox()
+  if (state.clock?.settled && !state.clock.accounted) finishClock()
+  if (state.shop?.settled && !state.shop.accounted) finishShop()
+  if (state.grid?.settled && !state.grid.accounted) finishGrid()
 
   function tapDigit(digit: string) {
     if (state.view !== 'practice' || state.locked || state.settled) return
@@ -875,6 +1159,10 @@ export function createAppSession(
     flushTrainMove()
     flushCrocMove()
     flushSquirrelMove()
+    flushTenboxMove()
+    flushClockMove()
+    flushShopMove()
+    flushGridMove()
   }
 
   function openSettings() {
@@ -911,6 +1199,11 @@ export function createAppSession(
         state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng))
         state.squirrelSticker = ''
       }
+      clearTenboxTimer()
+      if (state.tenbox) {
+        state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng))
+        state.tenboxSticker = ''
+      }
       startRound(state.mode)
       if (
         openedView === 'bus' ||
@@ -920,7 +1213,13 @@ export function createAppSession(
         openedView === 'frog' ||
         openedView === 'frogComplete' ||
         openedView === 'train' ||
-        openedView === 'trainComplete'
+        openedView === 'trainComplete' ||
+        openedView === 'clock' ||
+        openedView === 'clockComplete' ||
+        openedView === 'shop' ||
+        openedView === 'shopComplete' ||
+        openedView === 'grid' ||
+        openedView === 'gridComplete'
       ) {
         state.view = openedView
         persistAll()
@@ -942,6 +1241,11 @@ export function createAppSession(
         persistAll()
         return
       }
+      if (openedView === 'tenbox' || openedView === 'tenboxComplete') {
+        state.view = 'tenbox'
+        persistAll()
+        return
+      }
       return
     }
     if (
@@ -958,7 +1262,15 @@ export function createAppSession(
       openedView === 'croc' ||
       openedView === 'crocComplete' ||
       openedView === 'squirrel' ||
-      openedView === 'squirrelComplete'
+      openedView === 'squirrelComplete' ||
+      openedView === 'tenbox' ||
+      openedView === 'tenboxComplete' ||
+      openedView === 'clock' ||
+      openedView === 'clockComplete' ||
+      openedView === 'shop' ||
+      openedView === 'shopComplete' ||
+      openedView === 'grid' ||
+      openedView === 'gridComplete'
     ) {
       state.view = openedView
       persistAll()
@@ -1119,6 +1431,70 @@ export function createAppSession(
     persistAll()
   }
 
+  function openTenbox() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.tenbox?.settled) {
+      state.view = 'tenboxComplete'
+      persistAll()
+      return
+    }
+    if (!state.tenbox) {
+      startTenbox()
+      return
+    }
+    state.view = 'tenbox'
+    persistAll()
+  }
+
+  function openClock() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.clock?.settled) {
+      state.view = 'clockComplete'
+      persistAll()
+      return
+    }
+    if (!state.clock) {
+      startClock()
+      return
+    }
+    state.view = 'clock'
+    persistAll()
+  }
+
+  function openShop() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.shop?.settled) {
+      state.view = 'shopComplete'
+      persistAll()
+      return
+    }
+    if (!state.shop) {
+      startShop()
+      return
+    }
+    state.view = 'shop'
+    persistAll()
+  }
+
+  function openGrid() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.grid?.settled) {
+      state.view = 'gridComplete'
+      persistAll()
+      return
+    }
+    if (!state.grid) {
+      startGrid()
+      return
+    }
+    state.view = 'grid'
+    persistAll()
+  }
+
   function switchPlay(kind: PlayKind) {
     if (playKindOf(state.view) === kind) return
     if (kind === 'practice') openPractice()
@@ -1128,6 +1504,10 @@ export function createAppSession(
     else if (kind === 'train') openTrain()
     else if (kind === 'croc') openCroc()
     else if (kind === 'squirrel') openSquirrel()
+    else if (kind === 'tenbox') openTenbox()
+    else if (kind === 'clock') openClock()
+    else if (kind === 'shop') openShop()
+    else if (kind === 'grid') openGrid()
     else openFrog()
   }
 
@@ -1153,6 +1533,30 @@ export function createAppSession(
     if (state.view !== 'squirrelComplete') return
     state.albumOpen = false
     startSquirrel()
+  }
+
+  function anotherTenbox() {
+    if (state.view !== 'tenboxComplete') return
+    state.albumOpen = false
+    startTenbox()
+  }
+
+  function anotherClock() {
+    if (state.view !== 'clockComplete') return
+    state.albumOpen = false
+    startClock()
+  }
+
+  function anotherShop() {
+    if (state.view !== 'shopComplete') return
+    state.albumOpen = false
+    startShop()
+  }
+
+  function anotherGrid() {
+    if (state.view !== 'gridComplete') return
+    state.albumOpen = false
+    startGrid()
   }
 
   function anotherBus() {
@@ -1196,6 +1600,10 @@ export function createAppSession(
     clearTrainTimer()
     clearCrocTimer()
     clearSquirrelTimer()
+    clearTenboxTimer()
+    clearClockTimer()
+    clearShopTimer()
+    clearGridTimer()
     state.writable = true
     state.storageMessage = ''
     state.stats = { ...DEFAULT_SAVE }
@@ -1210,6 +1618,10 @@ export function createAppSession(
     state.trainSticker = ''
     state.crocSticker = ''
     state.squirrelSticker = ''
+    state.tenboxSticker = ''
+    state.clockSticker = ''
+    state.shopSticker = ''
+    state.gridSticker = ''
     state.stickerEmoji = STICKERS[0]
     state.bus = null
     state.seesaw = null
@@ -1218,6 +1630,10 @@ export function createAppSession(
     state.train = null
     state.croc = null
     state.squirrel = null
+    state.tenbox = null
+    state.clock = null
+    state.shop = null
+    state.grid = null
     cancelSpeech()
     startRound(DEFAULT_SAVE.mode)
   }
@@ -1785,6 +2201,274 @@ export function createAppSession(
     })
   }
 
+  function withTenbox(action: (play: TenboxPlay) => void) {
+    const play = state.tenbox
+    if (!play || state.view !== 'tenbox' || play.settled) return
+    action(play)
+  }
+
+  function queueTenbox(ms: number, fn: () => void) {
+    clearTenboxTimer()
+    tenboxTimer = delay(() => {
+      tenboxTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function tenboxTapDigit(digit: string) {
+    withTenbox((play) => {
+      if (tapTenboxDigit(play, digit)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function tenboxTapDelete() {
+    withTenbox((play) => {
+      if (tapTenboxDelete(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function tenboxToggleHint() {
+    withTenbox((play) => {
+      if (toggleTenboxHint(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function tenboxTapConfirm() {
+    withTenbox((play) => {
+      const result = confirmTenbox(play)
+      if (result === 'empty' || result === 'locked') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueTenbox(TENBOX_CHEER_MS, () => {
+          const current = state.tenbox
+          if (!current?.moving) return
+          const next = arriveTenboxNext(current)
+          if (next === 'done') finishTenbox()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueTenbox(TENBOX_SHAKE_MS, () => {
+        const current = state.tenbox
+        if (!current?.moving) return
+        restoreTenbox(current)
+        persistAll()
+      })
+    })
+  }
+
+  function withClock(action: (play: ClockPlay) => void) {
+    const play = state.clock
+    if (!play || state.view !== 'clock' || play.settled) return
+    action(play)
+  }
+
+  function queueClock(ms: number, fn: () => void) {
+    clearClockTimer()
+    clockTimer = delay(() => {
+      clockTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function clockToggleHint() {
+    withClock((play) => {
+      if (toggleClockHint(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function clockChoose(key: string) {
+    withClock((play) => {
+      const result = chooseClockTime(play, key)
+      if (result === 'locked' || result === 'invalid') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueClock(CLOCK_RING_MS, () => {
+          const current = state.clock
+          if (!current?.moving) return
+          const next = arriveClockNext(current)
+          if (next === 'done') finishClock()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueClock(CLOCK_SHAKE_MS, () => {
+        const current = state.clock
+        if (!current?.moving) return
+        restoreClock(current)
+        persistAll()
+      })
+    })
+  }
+
+  function withShop(action: (play: ShopPlay) => void) {
+    const play = state.shop
+    if (!play || state.view !== 'shop' || play.settled) return
+    action(play)
+  }
+
+  function queueShop(ms: number, fn: () => void) {
+    clearShopTimer()
+    shopTimer = delay(() => {
+      shopTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function shopAddCoin(coin: ShopCoin) {
+    withShop((play) => {
+      if (addShopCoin(play, coin)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function shopRemoveCoinAt(idx: number) {
+    withShop((play) => {
+      if (removeShopCoinAt(play, idx)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function shopUndoCoin() {
+    withShop((play) => {
+      if (undoShopCoin(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function shopClearTray() {
+    withShop((play) => {
+      if (clearShopTray(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function shopToggleHint() {
+    withShop((play) => {
+      if (toggleShopHint(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function shopConfirm() {
+    withShop((play) => {
+      const result = confirmShop(play)
+      if (result === 'empty' || result === 'locked') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueShop(SHOP_CHEER_MS, () => {
+          const current = state.shop
+          if (!current?.moving) return
+          const next = arriveShopNext(current)
+          if (next === 'done') finishShop()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueShop(SHOP_HOLD_MS, () => {
+        const current = state.shop
+        if (!current?.moving) return
+        restoreShop(current)
+        persistAll()
+      })
+    })
+  }
+
+  function withGrid(action: (play: GridPlay) => void) {
+    const play = state.grid
+    if (!play || state.view !== 'grid' || play.settled) return
+    action(play)
+  }
+
+  function queueGrid(ms: number, fn: () => void) {
+    clearGridTimer()
+    gridTimer = delay(() => {
+      gridTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function gridTapDigit(digit: string) {
+    withGrid((play) => {
+      if (tapGridDigit(play, digit)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function gridTapDelete() {
+    withGrid((play) => {
+      if (tapGridDelete(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function gridToggleHint() {
+    withGrid((play) => {
+      if (toggleGridHint(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function gridTapConfirm() {
+    withGrid((play) => {
+      const result = confirmGrid(play)
+      if (result === 'empty' || result === 'locked') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueGrid(GRID_CHEER_MS, () => {
+          const current = state.grid
+          if (!current?.moving) return
+          const next = arriveGridNext(current)
+          if (next === 'done') finishGrid()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueGrid(GRID_SHAKE_MS, () => {
+        const current = state.grid
+        if (!current?.moving) return
+        restoreGrid(current)
+        persistAll()
+      })
+    })
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     dispatchSessionKeydown(event, state, {
       closeAlbum,
@@ -1807,6 +2491,16 @@ export function createAppSession(
       squirrelTapDigit,
       squirrelTapDelete,
       squirrelTapConfirm,
+      tenboxTapDigit,
+      tenboxTapDelete,
+      tenboxTapConfirm,
+      clockChoose,
+      shopAddCoin,
+      shopUndoCoin,
+      shopConfirm,
+      gridTapDigit,
+      gridTapDelete,
+      gridTapConfirm,
       busTapWaiting,
       busTapSeat,
       busTapOff,
@@ -1820,6 +2514,10 @@ export function createAppSession(
       anotherTrain,
       anotherCroc,
       anotherSquirrel,
+      anotherTenbox,
+      anotherClock,
+      anotherShop,
+      anotherGrid,
     })
   }
 
@@ -1831,6 +2529,10 @@ export function createAppSession(
     clearTrainTimer()
     clearCrocTimer()
     clearSquirrelTimer()
+    clearTenboxTimer()
+    clearClockTimer()
+    clearShopTimer()
+    clearGridTimer()
     cancelSpeech()
   }
 
@@ -1884,6 +2586,34 @@ export function createAppSession(
     squirrelToggleHint,
     squirrelSpeak,
     flushSquirrelMove,
+    openTenbox,
+    anotherTenbox,
+    tenboxTapDigit,
+    tenboxTapDelete,
+    tenboxTapConfirm,
+    tenboxToggleHint,
+    flushTenboxMove,
+    openClock,
+    anotherClock,
+    clockChoose,
+    clockToggleHint,
+    flushClockMove,
+    openShop,
+    anotherShop,
+    shopAddCoin,
+    shopRemoveCoinAt,
+    shopUndoCoin,
+    shopClearTray,
+    shopToggleHint,
+    shopConfirm,
+    flushShopMove,
+    openGrid,
+    anotherGrid,
+    gridTapDigit,
+    gridTapDelete,
+    gridTapConfirm,
+    gridToggleHint,
+    flushGridMove,
     requestReset,
     cancelReset,
     confirmReset,

@@ -1,6 +1,9 @@
 import { currentStation } from '../logic/busMove'
+import { currentClockProblem } from '../logic/clockMove'
+import { clockKey } from '../logic/clockProblem'
 import type { CrocSign } from '../logic/crocProblem'
 import { frogStart } from '../logic/frogProblem'
+import type { ShopCoin } from '../logic/shopProblem'
 import { currentTrainProblem } from '../logic/trainMove'
 import { isEditableTarget, type AppState } from './sessionSnapshot'
 
@@ -25,6 +28,16 @@ export type SessionKeyActions = {
   squirrelTapDigit(digit: string): void
   squirrelTapDelete(): void
   squirrelTapConfirm(): void
+  tenboxTapDigit(digit: string): void
+  tenboxTapDelete(): void
+  tenboxTapConfirm(): void
+  clockChoose(key: string): void
+  shopAddCoin(coin: ShopCoin): void
+  shopUndoCoin(): void
+  shopConfirm(): void
+  gridTapDigit(digit: string): void
+  gridTapDelete(): void
+  gridTapConfirm(): void
   busTapWaiting(id: string): void
   busTapSeat(index: number): void
   busTapOff(id: string): void
@@ -38,6 +51,10 @@ export type SessionKeyActions = {
   anotherTrain(): void
   anotherCroc(): void
   anotherSquirrel(): void
+  anotherTenbox(): void
+  anotherClock(): void
+  anotherShop(): void
+  anotherGrid(): void
 }
 
 export function dispatchSessionKeydown(
@@ -116,6 +133,110 @@ export function dispatchSessionKeydown(
     if (event.key === 'Enter') {
       event.preventDefault()
       actions.anotherSquirrel()
+    }
+    return
+  }
+  if (state.view === 'tenboxComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherTenbox()
+    }
+    return
+  }
+  if (state.view === 'clockComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherClock()
+    }
+    return
+  }
+  if (state.view === 'shopComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherShop()
+    }
+    return
+  }
+  if (state.view === 'gridComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherGrid()
+    }
+    return
+  }
+
+  if (state.view === 'tenbox') {
+    if (event.key >= '0' && event.key <= '9') {
+      event.preventDefault()
+      actions.tenboxTapDigit(event.key)
+      return
+    }
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault()
+      actions.tenboxTapDelete()
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.tenboxTapConfirm()
+    }
+    return
+  }
+
+  if (state.view === 'clock' && state.clock) {
+    if (event.key >= '1' && event.key <= '4') {
+      const idx = Number(event.key) - 1
+      const choice = currentClockProblem(state.clock).choices[idx]
+      if (choice) {
+        event.preventDefault()
+        actions.clockChoose(clockKey(choice))
+      }
+    }
+    return
+  }
+
+  if (state.view === 'shop') {
+    if (event.key === '1') {
+      event.preventDefault()
+      actions.shopAddCoin(1)
+      return
+    }
+    if (event.key === '5') {
+      event.preventDefault()
+      actions.shopAddCoin(5)
+      return
+    }
+    if (event.key === '0') {
+      event.preventDefault()
+      actions.shopAddCoin(10)
+      return
+    }
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault()
+      actions.shopUndoCoin()
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.shopConfirm()
+    }
+    return
+  }
+
+  if (state.view === 'grid') {
+    if (event.key >= '0' && event.key <= '9') {
+      event.preventDefault()
+      actions.gridTapDigit(event.key)
+      return
+    }
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault()
+      actions.gridTapDelete()
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.gridTapConfirm()
     }
     return
   }
