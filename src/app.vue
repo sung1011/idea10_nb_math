@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, reactive } from 'vue'
 import playSwitch from './components/playSwitch.vue'
 import roundComplete from './components/roundComplete.vue'
-import stickerAlbum from './components/stickerAlbum.vue'
 import updatePopover from './components/updatePopover.vue'
 import { useAppVersions } from './composables/useAppVersions'
 import { useInstallPrompt } from './composables/useInstallPrompt'
@@ -18,26 +17,23 @@ import {
   playProgressMap,
   totalCompletedRounds,
 } from './session/sessionSnapshot'
-import bowlCompleteView from './views/bowlCompleteView.vue'
-import bowlView from './views/bowlView.vue'
-import clockView from './views/clockView.vue'
 import completeView from './views/completeView.vue'
-import crocCompleteView from './views/crocCompleteView.vue'
-import crocView from './views/crocView.vue'
-import digitalView from './views/digitalView.vue'
-import frogCompleteView from './views/frogCompleteView.vue'
-import frogView from './views/frogView.vue'
-import gridView from './views/gridView.vue'
-import parentSettingsView from './views/parentSettingsView.vue'
 import practiceView from './views/practiceView.vue'
-import seesawCompleteView from './views/seesawCompleteView.vue'
-import seesawView from './views/seesawView.vue'
-import shopView from './views/shopView.vue'
-import squirrelCompleteView from './views/squirrelCompleteView.vue'
-import squirrelView from './views/squirrelView.vue'
-import tenboxView from './views/tenboxView.vue'
-import trainCompleteView from './views/trainCompleteView.vue'
-import trainView from './views/trainView.vue'
+
+// 非默认玩法、设置页与贴纸册按需懒加载，显著缩小首屏 JS 体积
+const seesawView = defineAsyncComponent(() => import('./views/seesawView.vue'))
+const bowlView = defineAsyncComponent(() => import('./views/bowlView.vue'))
+const frogView = defineAsyncComponent(() => import('./views/frogView.vue'))
+const trainView = defineAsyncComponent(() => import('./views/trainView.vue'))
+const crocView = defineAsyncComponent(() => import('./views/crocView.vue'))
+const squirrelView = defineAsyncComponent(() => import('./views/squirrelView.vue'))
+const tenboxView = defineAsyncComponent(() => import('./views/tenboxView.vue'))
+const clockView = defineAsyncComponent(() => import('./views/clockView.vue'))
+const digitalView = defineAsyncComponent(() => import('./views/digitalView.vue'))
+const shopView = defineAsyncComponent(() => import('./views/shopView.vue'))
+const gridView = defineAsyncComponent(() => import('./views/gridView.vue'))
+const parentSettingsView = defineAsyncComponent(() => import('./views/parentSettingsView.vue'))
+const stickerAlbum = defineAsyncComponent(() => import('./components/stickerAlbum.vue'))
 
 const session = createAppSession()
 const state = reactive(session.state)
@@ -57,17 +53,36 @@ const {
 const showUpdate = computed(() => state.view !== 'settings' && pending.value.length > 0)
 const playKind = computed(() => playKindOf(state.view))
 const mathStickerId = computed(() => displayStickerId(state.stickerId, false))
-const seesawStickerId = computed(() => displayStickerId(state.seesawSticker, true))
-const bowlStickerId = computed(() => displayStickerId(state.bowlSticker, true))
-const frogStickerId = computed(() => displayStickerId(state.frogSticker, true))
-const trainStickerId = computed(() => displayStickerId(state.trainSticker, true))
-const crocStickerId = computed(() => displayStickerId(state.crocSticker, true))
-const squirrelStickerId = computed(() => displayStickerId(state.squirrelSticker, true))
-const tenboxStickerId = computed(() => displayStickerId(state.tenboxSticker, true))
-const clockStickerId = computed(() => displayStickerId(state.clockSticker, true))
-const digitalStickerId = computed(() => displayStickerId(state.digitalSticker, true))
-const shopStickerId = computed(() => displayStickerId(state.shopSticker, true))
-const gridStickerId = computed(() => displayStickerId(state.gridSticker, true))
+
+const activeRoundComplete = computed<{ stickerId: string; again: () => void } | null>(() => {
+  switch (state.view) {
+    case 'seesawComplete':
+      return { stickerId: displayStickerId(state.seesawSticker, true), again: session.anotherSeesaw }
+    case 'bowlComplete':
+      return { stickerId: displayStickerId(state.bowlSticker, true), again: session.anotherBowl }
+    case 'frogComplete':
+      return { stickerId: displayStickerId(state.frogSticker, true), again: session.anotherFrog }
+    case 'trainComplete':
+      return { stickerId: displayStickerId(state.trainSticker, true), again: session.anotherTrain }
+    case 'crocComplete':
+      return { stickerId: displayStickerId(state.crocSticker, true), again: session.anotherCroc }
+    case 'squirrelComplete':
+      return { stickerId: displayStickerId(state.squirrelSticker, true), again: session.anotherSquirrel }
+    case 'tenboxComplete':
+      return { stickerId: displayStickerId(state.tenboxSticker, true), again: session.anotherTenbox }
+    case 'clockComplete':
+      return { stickerId: displayStickerId(state.clockSticker, true), again: session.anotherClock }
+    case 'digitalComplete':
+      return { stickerId: displayStickerId(state.digitalSticker, true), again: session.anotherDigital }
+    case 'shopComplete':
+      return { stickerId: displayStickerId(state.shopSticker, true), again: session.anotherShop }
+    case 'gridComplete':
+      return { stickerId: displayStickerId(state.gridSticker, true), again: session.anotherGrid }
+    default:
+      return null
+  }
+})
+
 const unlockedList = computed(() =>
   resolveUnlockedStickers({
     saved: state.stats.unlockedStickers,
@@ -219,14 +234,6 @@ onUnmounted(() => {
       @help="session.seesawHelp"
     />
 
-    <seesaw-complete-view
-      v-else-if="state.view === 'seesawComplete'"
-      :sticker-id="seesawStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherSeesaw"
-      @album="session.openAlbum"
-    />
-
     <bowl-view
       v-else-if="state.view === 'bowl' && state.bowl"
       :play="state.bowl"
@@ -236,27 +243,11 @@ onUnmounted(() => {
       @help="session.bowlHelp"
     />
 
-    <bowl-complete-view
-      v-else-if="state.view === 'bowlComplete'"
-      :sticker-id="bowlStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherBowl"
-      @album="session.openAlbum"
-    />
-
     <frog-view
       v-else-if="state.view === 'frog' && state.frog"
       :play="state.frog"
       @pick="session.frogPick"
       @jump="session.frogJump"
-    />
-
-    <frog-complete-view
-      v-else-if="state.view === 'frogComplete'"
-      :sticker-id="frogStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherFrog"
-      @album="session.openAlbum"
     />
 
     <train-view
@@ -267,27 +258,11 @@ onUnmounted(() => {
       @help="session.trainHelp"
     />
 
-    <train-complete-view
-      v-else-if="state.view === 'trainComplete'"
-      :sticker-id="trainStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherTrain"
-      @album="session.openAlbum"
-    />
-
     <croc-view
       v-else-if="state.view === 'croc' && state.croc"
       :play="state.croc"
       @choose="session.crocChoose"
       @hint="session.crocToggleHint"
-    />
-
-    <croc-complete-view
-      v-else-if="state.view === 'crocComplete'"
-      :sticker-id="crocStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherCroc"
-      @album="session.openAlbum"
     />
 
     <squirrel-view
@@ -302,14 +277,6 @@ onUnmounted(() => {
       @mode="session.applySquirrelMode"
     />
 
-    <squirrel-complete-view
-      v-else-if="state.view === 'squirrelComplete'"
-      :sticker-id="squirrelStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherSquirrel"
-      @album="session.openAlbum"
-    />
-
     <tenbox-view
       v-else-if="state.view === 'tenbox' && state.tenbox"
       :play="state.tenbox"
@@ -319,14 +286,6 @@ onUnmounted(() => {
       @confirm="session.tenboxTapConfirm"
       @hint="session.tenboxToggleHint"
       @mode="session.applyTenboxMode"
-    />
-
-    <round-complete
-      v-else-if="state.view === 'tenboxComplete'"
-      :sticker-id="tenboxStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherTenbox"
-      @album="session.openAlbum"
     />
 
     <clock-view
@@ -339,27 +298,11 @@ onUnmounted(() => {
       @filter="session.applyClockFilter"
     />
 
-    <round-complete
-      v-else-if="state.view === 'clockComplete'"
-      :sticker-id="clockStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherClock"
-      @album="session.openAlbum"
-    />
-
     <digital-view
       v-else-if="state.view === 'digital' && state.digital"
       :play="state.digital"
       @choose="session.digitalChoose"
       @hint="session.digitalToggleHint"
-    />
-
-    <round-complete
-      v-else-if="state.view === 'digitalComplete'"
-      :sticker-id="digitalStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherDigital"
-      @album="session.openAlbum"
     />
 
     <shop-view
@@ -375,14 +318,6 @@ onUnmounted(() => {
       @confirm="session.shopConfirm"
     />
 
-    <round-complete
-      v-else-if="state.view === 'shopComplete'"
-      :sticker-id="shopStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherShop"
-      @album="session.openAlbum"
-    />
-
     <grid-view
       v-else-if="state.view === 'grid' && state.grid"
       :play="state.grid"
@@ -394,10 +329,10 @@ onUnmounted(() => {
     />
 
     <round-complete
-      v-else-if="state.view === 'gridComplete'"
-      :sticker-id="gridStickerId"
+      v-else-if="activeRoundComplete"
+      :sticker-id="activeRoundComplete.stickerId"
       :unlocked-count="unlockedList.length"
-      @again="session.anotherGrid"
+      @again="activeRoundComplete.again()"
       @album="session.openAlbum"
     />
 

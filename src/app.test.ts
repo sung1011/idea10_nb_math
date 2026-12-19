@@ -36,6 +36,13 @@ function playSwitch(el: HTMLElement) {
   return found
 }
 
+async function flush() {
+  await vi.dynamicImportSettled()
+  await Promise.resolve()
+  await Promise.resolve()
+  await nextTick()
+}
+
 async function selectPlay(
   el: HTMLElement,
   kind:
@@ -60,13 +67,7 @@ async function selectPlay(
   const opt = el.querySelector(`[data-play-option="${kind}"]`) as HTMLButtonElement | null
   if (!opt) throw new Error(`missing play option ${kind}`)
   opt.click()
-  await nextTick()
-}
-
-async function flush() {
-  await Promise.resolve()
-  await Promise.resolve()
-  await nextTick()
+  await flush()
 }
 
 describe('界面响应', () => {
@@ -151,7 +152,7 @@ describe('界面响应', () => {
     expect([...el.querySelectorAll('button')].some((node) => node.textContent?.trim() === '3')).toBe(true)
 
     button(el, '设置').click()
-    await nextTick()
+    await flush()
     expect(el.querySelector('.popover')).toBeNull()
     expect(el.textContent).toContain('当前版本')
 

@@ -114,6 +114,7 @@ describe('5×5 贴纸收集册与键盘/音效扩展', () => {
     const trigger = el.querySelector('[data-top-album]') as HTMLButtonElement | null
     expect(trigger).toBeTruthy()
     trigger!.click()
+    await vi.dynamicImportSettled()
     await nextTick()
     expect(el.querySelector('[data-sticker-album]')).toBeTruthy()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
