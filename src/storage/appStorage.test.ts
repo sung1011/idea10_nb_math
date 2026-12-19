@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createBusPlay } from '../logic/busMove'
-import { makeBusTrip } from '../logic/busRoute'
 import { makeRound, mulberry32 } from '../logic/makeProblem'
+import { createSeesawPlay } from '../logic/seesawMove'
 import {
   DEFAULT_SAVE,
   STORAGE_KEY,
@@ -96,7 +95,7 @@ describe('parseSave', () => {
     })
   })
 
-  it('坐车字段非法则整份不可用，不部分写入', () => {
+  it('旧历史统计字段非法则整份不可用，不部分写入', () => {
     expect(
       parseSave({
         ...DEFAULT_SAVE,
@@ -117,23 +116,23 @@ describe('parseSave', () => {
     const parsed = parseSave({
       ...DEFAULT_SAVE,
       roundsCompleted: 4,
-      play: { view: 'bus', practice: { mode: 'mix' }, bus: { broken: true } },
+      play: { view: 'practice', practice: { mode: 'mix' } },
     })
     expect(parsed?.roundsCompleted).toBe(4)
     expect(parsed?.play).toBeNull()
   })
 
-  it('完整对局 JSON roundtrip 后仍可解析', () => {
+  it('完整对局 JSON roundtrip 后仍可解析，旧 bus 视图平滑回退算术页', () => {
     const problems = makeRound('mix', 10, mulberry32(9))
-    const bus = createBusPlay(makeBusTrip(mulberry32(10)))
+    const seesaw = createSeesawPlay(problems)
     const play = {
-      view: 'bus' as const,
+      view: 'seesaw' as const,
       practice: livePractice({
         ...emptyPractice('mix', problems),
         input: '3',
         index: 2,
       }),
-      bus,
+      seesaw,
     }
     const raw = JSON.parse(
       JSON.stringify({
@@ -142,17 +141,30 @@ describe('parseSave', () => {
       }),
     )
     const parsed = parseSave(raw)
-    expect(parsed?.play?.view).toBe('bus')
+    expect(parsed?.play?.view).toBe('seesaw')
     expect(parsed?.play?.practice.input).toBe('3')
     expect(parsed?.play?.practice.index).toBe(2)
-    expect(parsed?.play?.bus?.trip.stations).toHaveLength(10)
-    expect(parsed?.play?.bus?.seats).toHaveLength(10)
-    expect(parsed?.play?.seesaw).toBeNull()
+    expect(parsed?.play?.seesaw?.problems).toHaveLength(10)
+
+    const legacyBusRaw = JSON.parse(
+      JSON.stringify({
+        ...DEFAULT_SAVE,
+        play: {
+          view: 'bus',
+          practice: play.practice,
+          bus: { stationIndex: 1 },
+          seesaw,
+        },
+      }),
+    )
+    const legacyParsed = parseSave(legacyBusRaw)
+    expect(legacyParsed?.play?.view).toBe('practice')
+    expect(legacyParsed?.play?.practice.input).toBe('3')
+    expect(legacyParsed?.play?.seesaw?.problems).toHaveLength(10)
   })
 
-  it('v3 完好三局升 v4，缺盖碗字段当 0 且不丢进度', () => {
+  it('v3 完好档升 v5，缺盖碗字段当 0 且不丢进度', () => {
     const problems = makeRound('mix', 10, mulberry32(21))
-    const bus = createBusPlay(makeBusTrip(mulberry32(22)))
     const parsed = parseSave({
       version: 3,
       mode: 'mix',
@@ -176,17 +188,17 @@ describe('parseSave', () => {
           index: 3,
           input: '4',
         }),
-        bus,
+        bus: { legacy: true },
         seesaw: null,
       },
     })
     expect(parsed?.version).toBe(5)
     expect(parsed?.play?.practice.index).toBe(3)
     expect(parsed?.play?.practice.input).toBe('4')
-    expect(parsed?.play?.bus?.trip.stations).toHaveLength(10)
     expect(parsed?.play?.bowl).toBeNull()
     expect(parsed?.bowlRoundsCompleted).toBe(0)
     expect(parsed?.seesawRoundsCompleted).toBe(1)
+    expect(parsed?.busTripsCompleted).toBe(1)
   })
 
   it('v4 升到 v5；按 0.6.16 的 v4 规则读 v5 会失败', () => {
@@ -199,22 +211,19 @@ describe('parseSave', () => {
     expect(oldClientAccepts).toBe(false)
   })
 
-  it('跷跷板坏则丢掉跷跷板，保留算术坐车和统计', () => {
+  it('跷跷板坏则丢掉跷跷板，保留算术和统计', () => {
     const problems = makeRound('mix', 10, mulberry32(11))
-    const bus = createBusPlay(makeBusTrip(mulberry32(12)))
     const parsed = parseSave({
       ...DEFAULT_SAVE,
       roundsCompleted: 5,
       play: {
         view: 'seesaw',
         practice: emptyPractice('mix', problems),
-        bus,
         seesaw: { broken: true },
       },
     })
     expect(parsed?.roundsCompleted).toBe(5)
     expect(parsed?.play?.practice.problems).toHaveLength(10)
-    expect(parsed?.play?.bus?.trip.stations).toHaveLength(10)
     expect(parsed?.play?.seesaw).toBeNull()
     expect(parsed?.play?.view).toBe('practice')
   })

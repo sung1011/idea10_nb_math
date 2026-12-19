@@ -70,7 +70,7 @@ describe('5×5 贴纸收集册与键盘/音效扩展', () => {
     expect(full).toHaveLength(25)
   })
 
-  it('顶栏贴纸按钮、Escape 关闭、青蛙/坐车/完成页全键盘闭环与音效静音持久化', async () => {
+  it('顶栏贴纸按钮、Escape 关闭、青蛙/小火车/完成页全键盘闭环与音效静音持久化', async () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(18), reducedMotion: () => true })
 
@@ -97,12 +97,13 @@ describe('5×5 贴纸收集册与键盘/音效扩展', () => {
     session.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter' }))
     expect(session.state.frog!.moving).toBe(true)
 
-    // 坐车键盘上下车与撤回
-    session.switchPlay('bus')
-    session.handleKeydown(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
-    expect(session.state.bus!.stack.length).toBe(1)
+    // 小火车全键盘选车厢与撤回
+    session.switchPlay('train')
+    const firstCarValue = session.state.train!.problems[0]!.cars[0]!.value
+    session.handleKeydown(new KeyboardEvent('keydown', { key: String(firstCarValue) }))
+    expect(session.state.train!.picked.length).toBe(1)
     session.handleKeydown(new KeyboardEvent('keydown', { key: 'Backspace' }))
-    expect(session.state.bus!.stack.length).toBe(0)
+    expect(session.state.train!.picked.length).toBe(0)
 
     // 界面挂载验证顶栏贴纸入口
     const el = document.createElement('div')

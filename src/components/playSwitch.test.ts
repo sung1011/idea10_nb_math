@@ -36,7 +36,6 @@ describe('玩法下拉', () => {
       'clock',
       'shop',
       'grid',
-      'bus',
     ])
     expect([...select.options].map((item) => item.textContent?.trim())).toEqual([
       '➕ 算式',
@@ -50,14 +49,12 @@ describe('玩法下拉', () => {
       '🕰️ 小闹钟',
       '🛒 小卖部',
       '🧩 百数表',
-      '🚌 坐车',
     ])
     expect(select.value).toBe('practice')
     expect(select.options[select.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
     vueApp.unmount()
 
     for (const [kind, label] of [
-      ['bus', '🚌 坐车'],
       ['seesaw', '⚖️ 跷跷板'],
       ['bowl', '🐭 小老鼠'],
       ['frog', '🐸 青蛙'],

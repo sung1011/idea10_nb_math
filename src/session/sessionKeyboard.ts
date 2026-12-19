@@ -1,4 +1,3 @@
-import { currentStation } from '../logic/busMove'
 import { currentClockProblem } from '../logic/clockMove'
 import { clockKey } from '../logic/clockProblem'
 import type { CrocSign } from '../logic/crocProblem'
@@ -38,13 +37,7 @@ export type SessionKeyActions = {
   gridTapDigit(digit: string): void
   gridTapDelete(): void
   gridTapConfirm(): void
-  busTapWaiting(id: string): void
-  busTapSeat(index: number): void
-  busTapOff(id: string): void
-  busUndo(): void
-  busDepart(): void
   anotherRound(): void
-  anotherBus(): void
   anotherSeesaw(): void
   anotherBowl(): void
   anotherFrog(): void
@@ -84,13 +77,6 @@ export function dispatchSessionKeydown(
     if (event.key === 'Enter') {
       event.preventDefault()
       actions.anotherRound()
-    }
-    return
-  }
-  if (state.view === 'busComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherBus()
     }
     return
   }
@@ -334,40 +320,6 @@ export function dispatchSessionKeydown(
         if (skip >= 1 && skip <= 10) next = skip
       }
       actions.frogPick(next)
-    }
-    return
-  }
-
-  if (state.view === 'bus' && state.bus) {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.busDepart()
-      return
-    }
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault()
-      actions.busUndo()
-      return
-    }
-    if (event.key === 'ArrowUp' || event.key === '+') {
-      event.preventDefault()
-      const kind = currentStation(state.bus).kind
-      if (kind === 'board' && state.bus.waiting[0]) {
-        actions.busTapWaiting(state.bus.waiting[0].id)
-      } else if (kind === 'alight' && state.bus.offArea[state.bus.offArea.length - 1]) {
-        actions.busTapOff(state.bus.offArea[state.bus.offArea.length - 1]!.id)
-      }
-      return
-    }
-    if (event.key === 'ArrowDown' || event.key === '-') {
-      event.preventDefault()
-      const kind = currentStation(state.bus).kind
-      if (kind === 'board') {
-        actions.busUndo()
-      } else {
-        const idx = state.bus.seats.findIndex((seat) => seat != null)
-        if (idx >= 0) actions.busTapSeat(idx)
-      }
     }
     return
   }

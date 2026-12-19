@@ -1,121 +1,62 @@
 import { describe, expect, it } from 'vitest'
-import { arriveNext, createBusPlay, depart, onboardCount, tapSeat, tapWaiting } from '../logic/busMove'
-import { makeBusTrip } from '../logic/busRoute'
 import { makeRound, mulberry32 } from '../logic/makeProblem'
 import { createBowlPlay } from '../logic/bowlMove'
 import { createSeesawPlay } from '../logic/seesawMove'
-import { busForDisk, emptyPractice, livePractice, parsePlay } from './playSnapshot'
-
-function fillToTarget(play: ReturnType<typeof createBusPlay>) {
-  const target = play.trip.stations[play.stationIndex]!.target
-  if (play.trip.stations[play.stationIndex]!.kind === 'board') {
-    while (onboardCount(play.seats) < target) tapWaiting(play, play.waiting[0]!.id)
-  } else {
-    while (onboardCount(play.seats) > target) {
-      const index = play.seats.findIndex((seat) => seat)
-      expect(tapSeat(play, index)).toBe(true)
-    }
-  }
-}
-
-describe('busForDisk', () => {
-  it('驶离中快照已到下一题 idle', () => {
-    const play = createBusPlay(makeBusTrip(mulberry32(2)))
-    fillToTarget(play)
-    expect(depart(play)).toBe('ok')
-    play.motion = 'leave'
-    const disk = busForDisk(play)
-    expect(play.stationIndex).toBe(0)
-    expect(play.moving).toBe(true)
-    expect(disk.moving).toBe(false)
-    expect(disk.motion).toBe('idle')
-    expect(disk.stationIndex).toBe(1)
-    expect(disk.settled).toBe(false)
-  })
-
-  it('驶入中快照停在当前题 idle', () => {
-    const play = createBusPlay(makeBusTrip(mulberry32(3)))
-    fillToTarget(play)
-    depart(play)
-    arriveNext(play, true)
-    expect(play.motion).toBe('enter')
-    const disk = busForDisk(play)
-    expect(disk.stationIndex).toBe(play.stationIndex)
-    expect(disk.moving).toBe(false)
-    expect(disk.motion).toBe('idle')
-  })
-
-  it('末题驶离快照为已完成 idle', () => {
-    const play = createBusPlay(makeBusTrip(mulberry32(4)))
-    while (play.stationIndex < play.trip.stations.length - 1) {
-      fillToTarget(play)
-      depart(play)
-      arriveNext(play)
-    }
-    fillToTarget(play)
-    expect(depart(play)).toBe('ok')
-    play.motion = 'leave'
-    const disk = busForDisk(play)
-    expect(disk.settled).toBe(true)
-    expect(disk.moving).toBe(false)
-    expect(disk.accounted).toBe(false)
-  })
-})
+import { emptyPractice, livePractice, parsePlay } from './playSnapshot'
 
 describe('parsePlay', () => {
-  it('座位对不上的会话整份丢弃', () => {
-    const play = createBusPlay(makeBusTrip(mulberry32(5)))
-    const raw = JSON.parse(JSON.stringify({ view: 'bus', practice: null, bus: play }))
+  it('缺少有效算术局时整份丢弃', () => {
+    const raw = JSON.parse(JSON.stringify({ view: 'practice', practice: null }))
     expect(parsePlay(raw, 'mix')).toBeNull()
   })
 
-  it('完整算术与坐车字段 roundtrip 后一致', () => {
+  it('完整算术与旧坐车视图降级回算术页，不丢其他玩法进度', () => {
     const problems = makeRound('mix', 10, mulberry32(6))
-    const bus = createBusPlay(makeBusTrip(mulberry32(7)))
-    bus.helperOpen = true
-    bus.hintOnce[0] = true
-    bus.hintThisTrip = 1
+    const seesaw = createSeesawPlay(problems)
+    seesaw.input = '4'
+    const practice = livePractice({
+      ...emptyPractice('mix', problems, '🌸'),
+      index: 4,
+      input: '10',
+      showHint: true,
+      wrongOnce: Array.from({ length: 10 }, (_, i) => i === 1),
+      hintOnce: Array.from({ length: 10 }, (_, i) => i === 4),
+      firstTryThisRound: 3,
+      hintThisRound: 1,
+      feedback: 'wrong' as const,
+    })
     const snapshot = {
-      view: 'bus' as const,
-      practice: livePractice({
-        ...emptyPractice('mix', problems, '🌸'),
-        index: 4,
-        input: '10',
-        showHint: true,
-        wrongOnce: Array.from({ length: 10 }, (_, i) => i === 1),
-        hintOnce: Array.from({ length: 10 }, (_, i) => i === 4),
-        firstTryThisRound: 3,
-        hintThisRound: 1,
-        feedback: 'wrong' as const,
-      }),
-      bus,
+      view: 'bus',
+      practice,
+      bus: { stationIndex: 2, moving: false },
+      seesaw,
     }
     const parsed = parsePlay(JSON.parse(JSON.stringify(snapshot)), 'mix')
-    expect(parsed?.view).toBe('bus')
-    expect(parsed?.practice).toEqual(snapshot.practice)
-    expect(parsed?.bus?.helperOpen).toBe(true)
-    expect(parsed?.bus?.hintThisTrip).toBe(1)
-    expect(parsed?.bus?.trip.startCount).toBe(bus.trip.startCount)
-    expect(parsed?.bus?.seats).toEqual(bus.seats)
-    expect(parsed?.seesaw).toBeNull()
+    expect(parsed?.view).toBe('practice')
+    expect(parsed?.practice).toEqual(practice)
+    expect(parsed?.seesaw?.input).toBe('4')
     expect(parsed?.bowl).toBeNull()
+
+    const settledPractice = { ...practice, settled: true }
+    const legacyComplete = parsePlay(
+      JSON.parse(JSON.stringify({ view: 'busComplete', practice: settledPractice, bus: { settled: true } })),
+      'mix',
+    )
+    expect(legacyComplete?.view).toBe('complete')
   })
 
-  it('跷跷板 roundtrip；完成标记不一致时保另两局', () => {
+  it('跷跷板 roundtrip；完成标记不一致时保留算术局', () => {
     const problems = makeRound('mix', 10, mulberry32(8))
-    const bus = createBusPlay(makeBusTrip(mulberry32(9)))
     const seesaw = createSeesawPlay(problems)
     seesaw.input = '2'
     const snapshot = {
       view: 'seesaw' as const,
       practice: emptyPractice('mix', problems, '🌈'),
-      bus,
       seesaw,
     }
     const parsed = parsePlay(JSON.parse(JSON.stringify(snapshot)), 'mix')
     expect(parsed?.view).toBe('seesaw')
     expect(parsed?.seesaw?.input).toBe('2')
-    expect(parsed?.bus?.trip.startCount).toBe(bus.trip.startCount)
     const mismatched = JSON.parse(JSON.stringify(snapshot)) as {
       view: string
       seesaw: { settled: boolean }
@@ -125,7 +66,6 @@ describe('parsePlay', () => {
     const kept = parsePlay(mismatched, 'mix')
     expect(kept?.view).toBe('seesaw')
     expect(kept?.practice.problems).toHaveLength(10)
-    expect(kept?.bus).toBeTruthy()
   })
 
   it('v3 idle 档 play.right 仍按 a 校验，不等于 answer 时不丢', () => {
@@ -148,7 +88,6 @@ describe('parsePlay', () => {
     const snapshot = {
       view: 'seesaw' as const,
       practice: emptyPractice('mix', problems, '🍀'),
-      bus: createBusPlay(makeBusTrip(mulberry32(12))),
       seesaw,
     }
     const parsed = parsePlay(JSON.parse(JSON.stringify(snapshot)), 'mix')
@@ -162,11 +101,8 @@ describe('parsePlay', () => {
     expect(parsePlay(broken, 'mix')?.seesaw).toBeNull()
   })
 
-  it('旧算术 emoji 保留；坏贴纸字段不丢三局', () => {
+  it('旧算术 emoji 保留；坏贴纸字段不丢各局', () => {
     const problems = makeRound('mix', 10, mulberry32(13))
-    const bus = createBusPlay(makeBusTrip(mulberry32(14)))
-    bus.settled = true
-    bus.accounted = true
     const seesaw = createSeesawPlay(problems)
     const practice = emptyPractice('mix', problems, '🌸')
     practice.settled = true
@@ -174,38 +110,31 @@ describe('parsePlay', () => {
       {
         view: 'complete',
         practice,
-        bus,
         seesaw,
-        busSticker: 'not-a-sticker',
         seesawSticker: 12,
       },
       'mix',
     )
     expect(parsed?.practice.stickerEmoji).toBe('🌸')
     expect(parsed?.practice.stickerId).toBeUndefined()
-    expect(parsed?.busSticker).toBeUndefined()
     expect(parsed?.seesawSticker).toBeUndefined()
-    expect(parsed?.bus?.settled).toBe(true)
     expect(parsed?.seesaw?.index).toBe(0)
     expect(parsed?.view).toBe('complete')
   })
 
-  it('盖碗 roundtrip；坏盖碗只退回算式，坐车仍在', () => {
+  it('盖碗 roundtrip；坏盖碗只退回算式，跷跷板仍在', () => {
     const problems = makeRound('mix', 10, mulberry32(15))
-    const bus = createBusPlay(makeBusTrip(mulberry32(16)))
     const bowl = createBowlPlay(problems)
     bowl.input = '5'
     const snapshot = {
       view: 'bowl' as const,
       practice: emptyPractice('mix', problems, '🍀'),
-      bus,
       seesaw: createSeesawPlay(problems),
       bowl,
     }
     const parsed = parsePlay(JSON.parse(JSON.stringify(snapshot)), 'mix')
     expect(parsed?.view).toBe('bowl')
     expect(parsed?.bowl?.input).toBe('5')
-    expect(parsed?.bus?.trip.startCount).toBe(bus.trip.startCount)
     expect(parsed?.seesaw?.problems).toHaveLength(10)
     const broken = JSON.parse(JSON.stringify(snapshot)) as { view: string; bowl: unknown }
     broken.bowl = { broken: true }
@@ -213,17 +142,16 @@ describe('parsePlay', () => {
     expect(kept?.view).toBe('practice')
     expect(kept?.bowl).toBeNull()
     expect(kept?.practice.problems).toHaveLength(10)
-    expect(kept?.bus).toBeTruthy()
     expect(kept?.seesaw).toBeTruthy()
     const badSticker = JSON.parse(JSON.stringify(snapshot)) as { bowlSticker: unknown }
     badSticker.bowlSticker = 'not-a-sticker'
     const degraded = parsePlay(badSticker, 'mix')
     expect(degraded?.bowlSticker).toBeUndefined()
     expect(degraded?.bowl?.index).toBe(0)
-    expect(degraded?.bus).toBeTruthy()
+    expect(degraded?.seesaw).toBeTruthy()
   })
 
-  it('旧 v4 盖碗无 intro 字段仍读成 idle，不丢另两局', () => {
+  it('旧 v4 盖碗无 intro 字段仍读成 idle，不丢其余对局', () => {
     const problems = makeRound('mix', 10, mulberry32(17))
     const bowl = createBowlPlay(problems)
     bowl.input = '2'
@@ -231,7 +159,6 @@ describe('parsePlay', () => {
     const snapshot = {
       view: 'bowl' as const,
       practice: emptyPractice('mix', problems, '🍀'),
-      bus: createBusPlay(makeBusTrip(mulberry32(18))),
       seesaw: createSeesawPlay(problems),
       bowl,
     }
@@ -241,7 +168,6 @@ describe('parsePlay', () => {
     expect(parsed?.bowl?.intro).toBe('')
     expect(parsed?.bowl?.input).toBe('2')
     expect(parsed?.bowl?.motion).toBe('idle')
-    expect(parsed?.bus).toBeTruthy()
     expect(parsed?.seesaw).toBeTruthy()
   })
 
@@ -253,7 +179,6 @@ describe('parsePlay', () => {
       {
         view: 'practice',
         practice: emptyPractice('mix', practiceProblems, '🌈'),
-        bus: null,
         seesaw: null,
         bowl: null,
       },
@@ -265,7 +190,6 @@ describe('parsePlay', () => {
       JSON.stringify({
         view: 'seesaw',
         practice: emptyPractice('mix', ten, '🌈'),
-        bus: null,
         seesaw: createSeesawPlay(practiceProblems),
         bowl: null,
       }),
@@ -278,7 +202,6 @@ describe('parsePlay', () => {
       JSON.stringify({
         view: 'bowl',
         practice: emptyPractice('mix', ten, '🌈'),
-        bus: null,
         seesaw: null,
         bowl: createBowlPlay(practiceProblems),
       }),
@@ -293,7 +216,6 @@ describe('parsePlay', () => {
       {
         view: 'seesaw',
         practice: emptyPractice('mix', problems, '🌈'),
-        bus: null,
         seesaw: createSeesawPlay(problems),
         bowl: null,
       },
@@ -307,7 +229,6 @@ describe('parsePlay', () => {
       {
         view: 'frog',
         practice: emptyPractice('mix', problems, '🌈'),
-        bus: null,
         seesaw: null,
         bowl: null,
         frog: {

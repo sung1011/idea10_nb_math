@@ -373,7 +373,7 @@ export function makeRound(
   return shuffle([...picked, ...rest], rng)
 }
 
-/** 坐车以外的图形玩法：10 以内且 a、b、得数都不为 0。 */
+/** 图形玩法：10 以内且 a、b、得数都不为 0。 */
 export function makeNoZeroRound(
   mode: Mode,
   count = ROUND_SIZE,

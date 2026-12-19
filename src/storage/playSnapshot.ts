@@ -1,20 +1,3 @@
-import {
-  arriveNext,
-  type BusMotion,
-  type BusPlay,
-  type BusStackMove,
-} from '../logic/busMove'
-import {
-  isValidTrip,
-  SEAT_COUNT,
-  STATION_COUNT,
-  type Animal,
-  type AnimalKind,
-  type AnimalTint,
-  type BusTrip,
-  type StationPlan,
-  type StopKind,
-} from '../logic/busRoute'
 import { bowlForDisk, type BowlPlay } from '../logic/bowlMove'
 import { clockForDisk, type ClockMotion, type ClockPlay } from '../logic/clockMove'
 import { isClockProblem, type ClockProblem } from '../logic/clockProblem'
@@ -42,8 +25,6 @@ import { isTrainProblem, type TrainProblem } from '../logic/trainProblem'
 export type GameView =
   | 'practice'
   | 'complete'
-  | 'bus'
-  | 'busComplete'
   | 'seesaw'
   | 'seesawComplete'
   | 'bowl'
@@ -84,7 +65,6 @@ export type PracticeSnapshot = {
 export type PlaySnapshot = {
   view: GameView
   practice: PracticeSnapshot
-  bus: BusPlay | null
   seesaw: SeesawPlay | null
   bowl: BowlPlay | null
   frog: FrogPlay | null
@@ -95,7 +75,6 @@ export type PlaySnapshot = {
   clock?: ClockPlay | null
   shop?: ShopPlay | null
   grid?: GridPlay | null
-  busSticker?: StickerId
   seesawSticker?: StickerId
   bowlSticker?: StickerId
   frogSticker?: StickerId
@@ -108,8 +87,6 @@ export type PlaySnapshot = {
   gridSticker?: StickerId
 }
 
-const ANIMAL_KINDS: AnimalKind[] = ['cat', 'rabbit', 'bear', 'bird', 'frog']
-const ANIMAL_TINTS: AnimalTint[] = ['teal', 'coral', 'gold', 'cream']
 const STICKERS = ['🌟', '🌸', '🌈', '🍀', '🎈', '🐠', '⭐', '🍉'] as const
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -124,24 +101,14 @@ function isOp(value: unknown): value is Op {
   return value === '+' || value === '-'
 }
 
-function isKind(value: unknown): value is AnimalKind {
-  return ANIMAL_KINDS.includes(value as AnimalKind)
-}
-
-function isTint(value: unknown): value is AnimalTint {
-  return ANIMAL_TINTS.includes(value as AnimalTint)
-}
-
-function isStopKind(value: unknown): value is StopKind {
-  return value === 'board' || value === 'alight'
+function isLegacyBusView(value: unknown): boolean {
+  return value === 'bus' || value === 'busComplete'
 }
 
 function isGameView(value: unknown): value is GameView {
   return (
     value === 'practice' ||
     value === 'complete' ||
-    value === 'bus' ||
-    value === 'busComplete' ||
     value === 'seesaw' ||
     value === 'seesawComplete' ||
     value === 'bowl' ||
@@ -174,39 +141,6 @@ function bools(value: unknown, len: number): boolean[] | null {
   if (!Array.isArray(value) || value.length !== len) return null
   if (!value.every((item) => item === true || item === false)) return null
   return value.slice()
-}
-
-function parseAnimal(raw: unknown): Animal | null {
-  if (!isRecord(raw)) return null
-  if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 40) return null
-  if (!isKind(raw.kind) || !isTint(raw.tint)) return null
-  return { id: raw.id, kind: raw.kind, tint: raw.tint }
-}
-
-function parseAnimals(raw: unknown): Animal[] | null {
-  if (!Array.isArray(raw)) return null
-  const out: Animal[] = []
-  for (const item of raw) {
-    const animal = parseAnimal(item)
-    if (!animal) return null
-    out.push(animal)
-  }
-  return out
-}
-
-function parseSeats(raw: unknown): (Animal | null)[] | null {
-  if (!Array.isArray(raw) || raw.length !== SEAT_COUNT) return null
-  const out: (Animal | null)[] = []
-  for (const item of raw) {
-    if (item == null) {
-      out.push(null)
-      continue
-    }
-    const animal = parseAnimal(item)
-    if (!animal) return null
-    out.push(animal)
-  }
-  return out
 }
 
 function parseProblem(raw: unknown, mode: Mode, max = RANGE_MAX): Problem | null {
@@ -267,132 +201,6 @@ function parsePractice(raw: unknown, mode: Mode): PracticeSnapshot | null {
     stickerEmoji,
     ...(stickerId ? { stickerId } : {}),
   }
-}
-
-function parseStation(raw: unknown): StationPlan | null {
-  if (!isRecord(raw)) return null
-  if (typeof raw.name !== 'string' || raw.name.length > 20) return null
-  if (!isStopKind(raw.kind)) return null
-  const target = intIn(raw.target, 1, SEAT_COUNT)
-  const waiting = parseAnimals(raw.waiting)
-  if (target == null || !waiting) return null
-  return { name: raw.name, kind: raw.kind, target, waiting }
-}
-
-function parseTrip(raw: unknown): BusTrip | null {
-  if (!isRecord(raw)) return null
-  const startCount = intIn(raw.startCount, 1, 9)
-  const initialOnboard = parseAnimals(raw.initialOnboard)
-  if (startCount == null || !initialOnboard || initialOnboard.length !== startCount) return null
-  if (!Array.isArray(raw.stations) || raw.stations.length !== STATION_COUNT) return null
-  const stations: StationPlan[] = []
-  for (const item of raw.stations) {
-    const station = parseStation(item)
-    if (!station) return null
-    stations.push(station)
-  }
-  const trip = { startCount, initialOnboard, stations }
-  return isValidTrip(trip) ? trip : null
-}
-
-function parseStack(raw: unknown): BusStackMove[] | null {
-  if (!Array.isArray(raw) || raw.length > SEAT_COUNT) return null
-  const out: BusStackMove[] = []
-  for (const item of raw) {
-    if (!isRecord(item)) return null
-    const animal = parseAnimal(item.animal)
-    const seatIndex = intIn(item.seatIndex, 0, SEAT_COUNT - 1)
-    if (!animal || seatIndex == null) return null
-    if (item.type === 'board' || item.type === 'alight') {
-      out.push({ type: item.type, animal, seatIndex })
-    } else {
-      return null
-    }
-  }
-  return out
-}
-
-function parseMotion(value: unknown): BusMotion {
-  if (value === 'leave' || value === 'enter' || value === 'flash' || value === 'idle') return value
-  return 'idle'
-}
-
-function parseBus(raw: unknown): BusPlay | null {
-  if (raw == null) return null
-  if (!isRecord(raw)) return null
-  const trip = parseTrip(raw.trip)
-  const stationIndex = intIn(raw.stationIndex, 0, STATION_COUNT - 1)
-  const seats = parseSeats(raw.seats)
-  const waiting = parseAnimals(raw.waiting)
-  const offArea = parseAnimals(raw.offArea)
-  const stack = parseStack(raw.stack)
-  const snapshotSeats = parseSeats(raw.snapshotSeats)
-  const snapshotWaiting = parseAnimals(raw.snapshotWaiting)
-  const hintOnce = bools(raw.hintOnce, STATION_COUNT)
-  if (
-    !trip ||
-    stationIndex == null ||
-    !seats ||
-    !waiting ||
-    !offArea ||
-    !stack ||
-    !snapshotSeats ||
-    !snapshotWaiting ||
-    !hintOnce
-  ) {
-    return null
-  }
-  const hintThisTrip = intIn(raw.hintThisTrip, 0, STATION_COUNT)
-  const adjustThisTrip = intIn(raw.adjustThisTrip, 0, 10_000)
-  if (hintThisTrip == null || adjustThisTrip == null) return null
-  if (raw.helperOpen !== true && raw.helperOpen !== false) return null
-  if (raw.departLocked !== true && raw.departLocked !== false) return null
-  if (raw.feedback !== '' && raw.feedback !== 'few' && raw.feedback !== 'many') return null
-  if (raw.settled !== true && raw.settled !== false) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  const play: BusPlay = {
-    trip,
-    stationIndex,
-    seats,
-    waiting,
-    offArea,
-    stack,
-    snapshotSeats,
-    snapshotWaiting,
-    helperOpen: raw.helperOpen,
-    hintOnce,
-    hintThisTrip,
-    adjustThisTrip,
-    departLocked: raw.departLocked,
-    feedback: raw.feedback,
-    moving: raw.moving === true,
-    motion: parseMotion(raw.motion),
-    settled: raw.settled,
-    accounted: raw.accounted,
-    shownBoardGesture: raw.shownBoardGesture === true,
-    shownAlightGesture: raw.shownAlightGesture === true,
-  }
-  return busForDisk(play)
-}
-
-export function busForDisk(play: BusPlay): BusPlay {
-  const copy = JSON.parse(JSON.stringify(play)) as BusPlay
-  if (copy.settled) {
-    copy.moving = false
-    copy.motion = 'idle'
-    return copy
-  }
-  if (copy.motion === 'enter') {
-    copy.moving = false
-    copy.motion = 'idle'
-    return copy
-  }
-  if (copy.moving) {
-    arriveNext(copy, false)
-  }
-  copy.moving = false
-  copy.motion = 'idle'
-  return copy
 }
 
 export function emptyPractice(mode: Mode, problems: Problem[], stickerEmoji: string = STICKERS[0]): PracticeSnapshot {
@@ -908,14 +716,10 @@ function parseGrid(raw: unknown): GridPlay | null {
 export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw == null) return null
   if (!isRecord(raw)) return null
-  if (!isGameView(raw.view)) return null
+  const legacyBus = isLegacyBusView(raw.view)
+  if (!legacyBus && !isGameView(raw.view)) return null
   const practice = parsePractice(raw.practice, mode)
   if (!practice) return null
-  let bus: BusPlay | null = null
-  if (raw.bus != null) {
-    bus = parseBus(raw.bus)
-    if (!bus) return null
-  }
   let seesaw: SeesawPlay | null = null
   if (raw.seesaw != null) {
     seesaw = parseSeesaw(raw.seesaw, mode)
@@ -956,7 +760,7 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw.grid != null) {
     grid = parseGrid(raw.grid)
   }
-  let view = raw.view
+  let view: GameView = legacyBus ? (practice.settled ? 'complete' : 'practice') : (raw.view as GameView)
   if ((view === 'seesaw' || view === 'seesawComplete') && !seesaw) {
     view = practice.settled ? 'complete' : 'practice'
   }
@@ -987,9 +791,7 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if ((view === 'grid' || view === 'gridComplete') && !grid) {
     view = practice.settled ? 'complete' : 'practice'
   }
-  if ((view === 'bus' || view === 'busComplete') && !bus) return null
   if (view === 'complete' && !practice.settled) return null
-  if (view === 'busComplete' && bus && !bus.settled) return null
   if (view === 'seesawComplete' && seesaw && !seesaw.settled) view = 'seesaw'
   if (view === 'seesaw' && seesaw?.settled) view = 'seesawComplete'
   if (view === 'bowlComplete' && bowl && !bowl.settled) view = 'bowl'
@@ -1010,7 +812,6 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (view === 'shop' && shop?.settled) view = 'shopComplete'
   if (view === 'gridComplete' && grid && !grid.settled) view = 'grid'
   if (view === 'grid' && grid?.settled) view = 'gridComplete'
-  const busSticker = isStickerId(raw.busSticker) ? raw.busSticker : undefined
   const seesawSticker = isStickerId(raw.seesawSticker) ? raw.seesawSticker : undefined
   const bowlSticker = isStickerId(raw.bowlSticker) ? raw.bowlSticker : undefined
   const frogSticker = isStickerId(raw.frogSticker) ? raw.frogSticker : undefined
@@ -1024,7 +825,6 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   return {
     view,
     practice,
-    bus,
     seesaw,
     bowl,
     frog,
@@ -1035,7 +835,6 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
     ...(clock ? { clock } : {}),
     ...(shop ? { shop } : {}),
     ...(grid ? { grid } : {}),
-    ...(busSticker ? { busSticker } : {}),
     ...(seesawSticker ? { seesawSticker } : {}),
     ...(bowlSticker ? { bowlSticker } : {}),
     ...(frogSticker ? { frogSticker } : {}),
@@ -1091,8 +890,6 @@ export function gameViewFrom(
   if (
     source === 'practice' ||
     source === 'complete' ||
-    source === 'bus' ||
-    source === 'busComplete' ||
     source === 'seesaw' ||
     source === 'seesawComplete' ||
     source === 'bowl' ||

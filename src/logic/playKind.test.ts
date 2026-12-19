@@ -5,8 +5,6 @@ describe('玩法种类', () => {
   it('完成页与进行中同属一个玩法', () => {
     expect(playKindOf('practice')).toBe('practice')
     expect(playKindOf('complete')).toBe('practice')
-    expect(playKindOf('bus')).toBe('bus')
-    expect(playKindOf('busComplete')).toBe('bus')
     expect(playKindOf('seesaw')).toBe('seesaw')
     expect(playKindOf('seesawComplete')).toBe('seesaw')
     expect(playKindOf('bowl')).toBe('bowl')
@@ -27,10 +25,11 @@ describe('玩法种类', () => {
     expect(playKindOf('shopComplete')).toBe('shop')
     expect(playKindOf('grid')).toBe('grid')
     expect(playKindOf('gridComplete')).toBe('grid')
+    expect(playKindOf('bus')).toBeNull()
     expect(playKindOf('settings')).toBeNull()
   })
 
-  it('下拉十二项固定顺序且坐车排在最后', () => {
+  it('下拉十一项不含坐车', () => {
     expect(PLAY_OPTIONS.map((item) => item.id)).toEqual([
       'practice',
       'seesaw',
@@ -43,7 +42,6 @@ describe('玩法种类', () => {
       'clock',
       'shop',
       'grid',
-      'bus',
     ])
     expect(PLAY_OPTIONS.map((item) => item.label)).toEqual([
       '➕ 算式',
@@ -57,13 +55,13 @@ describe('玩法种类', () => {
       '🕰️ 小闹钟',
       '🛒 小卖部',
       '🧩 百数表',
-      '🚌 坐车',
     ])
     expect(isPlayKind('practice')).toBe(true)
     expect(isPlayKind('tenbox')).toBe(true)
     expect(isPlayKind('clock')).toBe(true)
     expect(isPlayKind('shop')).toBe(true)
     expect(isPlayKind('grid')).toBe(true)
+    expect(isPlayKind('bus')).toBe(false)
     expect(isPlayKind('math')).toBe(false)
   })
 })

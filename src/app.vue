@@ -12,8 +12,6 @@ import { createAppSession } from './session/appSession'
 import { hasRoundProgress, totalCompletedRounds } from './session/sessionSnapshot'
 import bowlCompleteView from './views/bowlCompleteView.vue'
 import bowlView from './views/bowlView.vue'
-import busCompleteView from './views/busCompleteView.vue'
-import busView from './views/busView.vue'
 import clockView from './views/clockView.vue'
 import completeView from './views/completeView.vue'
 import crocCompleteView from './views/crocCompleteView.vue'
@@ -49,7 +47,6 @@ const {
 const showUpdate = computed(() => state.view !== 'settings' && pending.value.length > 0)
 const playKind = computed(() => playKindOf(state.view))
 const mathStickerId = computed(() => displayStickerId(state.stickerId, false))
-const busStickerId = computed(() => displayStickerId(state.busSticker, true))
 const seesawStickerId = computed(() => displayStickerId(state.seesawSticker, true))
 const bowlStickerId = computed(() => displayStickerId(state.bowlSticker, true))
 const frogStickerId = computed(() => displayStickerId(state.frogSticker, true))
@@ -67,7 +64,6 @@ const unlockedList = computed(() =>
     totalCompletedRounds: totalCompletedRounds(state.stats),
     activeIds: [
       state.stickerId || undefined,
-      state.busSticker || undefined,
       state.seesawSticker || undefined,
       state.bowlSticker || undefined,
       state.frogSticker || undefined,
@@ -80,12 +76,6 @@ const unlockedList = computed(() =>
       state.gridSticker || undefined,
     ],
   }),
-)
-const reducedMotion = computed(
-  () =>
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 )
 
 function onKey(event: KeyboardEvent) {
@@ -196,25 +186,6 @@ onUnmounted(() => {
       :emoji="mathStickerId ? '' : state.stickerEmoji"
       :unlocked-count="unlockedList.length"
       @again="session.anotherRound"
-      @album="session.openAlbum"
-    />
-
-    <bus-view
-      v-else-if="state.view === 'bus' && state.bus"
-      :play="state.bus"
-      :reduced-motion="reducedMotion"
-      @wait="session.busTapWaiting"
-      @seat="session.busTapSeat"
-      @off="session.busTapOff"
-      @depart="session.busDepart"
-      @helper="session.busHelp"
-    />
-
-    <bus-complete-view
-      v-else-if="state.view === 'busComplete'"
-      :sticker-id="busStickerId"
-      :unlocked-count="unlockedList.length"
-      @again="session.anotherBus"
       @album="session.openAlbum"
     />
 

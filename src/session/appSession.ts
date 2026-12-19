@@ -1,23 +1,6 @@
 import { reactive } from 'vue'
 import { clearAcked } from '../logic/appVersion'
 import {
-  arriveNext,
-  BUS_ENTER_MS,
-  BUS_FLASH_MS,
-  BUS_LEAVE_MS,
-  createBusPlay,
-  currentStation,
-  depart,
-  resetStation,
-  tapOffArea,
-  tapSeat,
-  tapWaiting,
-  toggleHelper,
-  undoLast,
-  type BusPlay,
-} from '../logic/busMove'
-import { makeBusTrip } from '../logic/busRoute'
-import {
   arriveBowlNext,
   beginBowlIntro,
   BOWL_BOUNCE_MS,
@@ -207,9 +190,6 @@ export { hasBusyProgress, hasRoundProgress, isEditableTarget }
 export const STICKERS = LEGACY_STICKER_EMOJIS
 export {
   DEFAULT_STICKER_ID,
-  BUS_ENTER_MS,
-  BUS_FLASH_MS,
-  BUS_LEAVE_MS,
   SEESAW_CELEBRATE_MS,
   SEESAW_HOLD_MS,
   SEESAW_LEVEL_MS,
@@ -259,7 +239,6 @@ export function createAppSession(
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const loaded = loadSave(storage)
-  let busTimer = 0
   let seesawTimer = 0
   let bowlTimer = 0
   let frogTimer = 0
@@ -299,7 +278,6 @@ export function createAppSession(
     settingsOpenedView: null,
     stickerEmoji: STICKERS[0],
     stickerId: '',
-    busSticker: '',
     seesawSticker: '',
     bowlSticker: '',
     frogSticker: '',
@@ -311,7 +289,6 @@ export function createAppSession(
     shopSticker: '',
     gridSticker: '',
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
-    bus: null,
     seesaw: null,
     bowl: null,
     frog: null,
@@ -326,13 +303,6 @@ export function createAppSession(
 
   const sound =
     options.sound ?? createSoundPlayer(() => state.stats.soundEnabled !== false)
-
-  function clearBusTimer() {
-    if (busTimer) {
-      cancelDelay(busTimer)
-      busTimer = 0
-    }
-  }
 
   function clearSeesawTimer() {
     if (seesawTimer) {
@@ -484,7 +454,6 @@ export function createAppSession(
       activeIds: [
         extraId,
         state.stickerId || undefined,
-        state.busSticker || undefined,
         state.seesawSticker || undefined,
         state.bowlSticker || undefined,
         state.frogSticker || undefined,
@@ -528,51 +497,6 @@ export function createAppSession(
       unlockedStickers: unlocked,
       missedKeys,
     })
-  }
-
-  function finishBus() {
-    const play = state.bus
-    if (!play || !play.settled || play.accounted) return
-    play.accounted = true
-    const { id, unlocked } = awardSticker()
-    state.busSticker = id
-    state.view = 'busComplete'
-    persistAll({
-      ...state.stats,
-      busTripsCompleted: state.stats.busTripsCompleted + 1,
-      busSoloCompleted: state.stats.busSoloCompleted + (play.hintThisTrip === 0 ? 1 : 0),
-      busAdjustCount: state.stats.busAdjustCount + play.adjustThisTrip,
-      busHintCount: state.stats.busHintCount + play.hintThisTrip,
-      unlockedStickers: unlocked,
-    })
-  }
-
-  function flushBusMove() {
-    const play = state.bus
-    if (!play?.moving) {
-      clearBusTimer()
-      return
-    }
-    clearBusTimer()
-    if (play.motion === 'enter') {
-      play.moving = false
-      play.motion = 'idle'
-      persistAll()
-      return
-    }
-    const result = arriveNext(play)
-    play.motion = 'idle'
-    if (result === 'done') finishBus()
-    else persistAll()
-  }
-
-  function startBus() {
-    clearBusTimer()
-    state.bus = createBusPlay(makeBusTrip(rng))
-    state.busSticker = ''
-    cancelSpeech()
-    state.view = 'bus'
-    persistAll()
   }
 
   function finishSeesaw() {
@@ -1030,7 +954,6 @@ export function createAppSession(
 
   if (loaded.data.play) {
     applyPractice(loaded.data.play.practice)
-    state.bus = loaded.data.play.bus
     state.seesaw = loaded.data.play.seesaw
     state.bowl = loaded.data.play.bowl
     state.frog = loaded.data.play.frog
@@ -1041,7 +964,6 @@ export function createAppSession(
     state.clock = loaded.data.play.clock ?? null
     state.shop = loaded.data.play.shop ?? null
     state.grid = loaded.data.play.grid ?? null
-    state.busSticker = loaded.data.play.busSticker ?? ''
     state.seesawSticker = loaded.data.play.seesawSticker ?? ''
     state.bowlSticker = loaded.data.play.bowlSticker ?? ''
     state.frogSticker = loaded.data.play.frogSticker ?? ''
@@ -1057,7 +979,6 @@ export function createAppSession(
     startRound(state.mode)
   }
   hydrated = true
-  if (state.bus?.settled && !state.bus.accounted) finishBus()
   if (state.seesaw?.settled && !state.seesaw.accounted) finishSeesaw()
   if (state.bowl?.settled && !state.bowl.accounted) finishBowl()
   if (state.frog?.settled && !state.frog.accounted) finishFrog()
@@ -1152,7 +1073,6 @@ export function createAppSession(
 
   function flushAllMoves() {
     cancelSpeech()
-    flushBusMove()
     flushSeesawMove()
     flushBowlMove()
     flushFrogMove()
@@ -1206,8 +1126,6 @@ export function createAppSession(
       }
       startRound(state.mode)
       if (
-        openedView === 'bus' ||
-        openedView === 'busComplete' ||
         openedView === 'seesaw' ||
         openedView === 'seesawComplete' ||
         openedView === 'frog' ||
@@ -1249,8 +1167,6 @@ export function createAppSession(
       return
     }
     if (
-      openedView === 'bus' ||
-      openedView === 'busComplete' ||
       openedView === 'seesaw' ||
       openedView === 'seesawComplete' ||
       openedView === 'bowl' ||
@@ -1310,22 +1226,6 @@ export function createAppSession(
     if (!state.settled || state.view !== 'complete') return
     state.albumOpen = false
     startRound(state.mode)
-  }
-
-  function openBus() {
-    state.albumOpen = false
-    flushAllMoves()
-    if (state.bus?.settled) {
-      state.view = 'busComplete'
-      persistAll()
-      return
-    }
-    if (!state.bus) {
-      startBus()
-      return
-    }
-    state.view = 'bus'
-    persistAll()
   }
 
   function openPractice() {
@@ -1498,7 +1398,6 @@ export function createAppSession(
   function switchPlay(kind: PlayKind) {
     if (playKindOf(state.view) === kind) return
     if (kind === 'practice') openPractice()
-    else if (kind === 'bus') openBus()
     else if (kind === 'seesaw') openSeesaw()
     else if (kind === 'bowl') openBowl()
     else if (kind === 'train') openTrain()
@@ -1559,12 +1458,6 @@ export function createAppSession(
     startGrid()
   }
 
-  function anotherBus() {
-    if (state.view !== 'busComplete') return
-    state.albumOpen = false
-    startBus()
-  }
-
   function anotherSeesaw() {
     if (state.view !== 'seesawComplete') return
     state.albumOpen = false
@@ -1593,7 +1486,6 @@ export function createAppSession(
       return
     }
     clearAcked(storage)
-    clearBusTimer()
     clearSeesawTimer()
     clearBowlTimer()
     clearFrogTimer()
@@ -1611,7 +1503,6 @@ export function createAppSession(
     state.albumOpen = false
     state.stickerBag = emptyStickerBag()
     state.stickerId = ''
-    state.busSticker = ''
     state.seesawSticker = ''
     state.bowlSticker = ''
     state.frogSticker = ''
@@ -1623,7 +1514,6 @@ export function createAppSession(
     state.shopSticker = ''
     state.gridSticker = ''
     state.stickerEmoji = STICKERS[0]
-    state.bus = null
     state.seesaw = null
     state.bowl = null
     state.frog = null
@@ -1885,123 +1775,6 @@ export function createAppSession(
       sound.play('hop')
       queueFrog(FROG_HOP_MS, runFrogHop)
     })
-  }
-
-  function withBus(action: (play: BusPlay) => void) {
-    const play = state.bus
-    if (!play || state.view !== 'bus' || play.settled) return
-    action(play)
-  }
-
-  function busTapWaiting(animalId: string) {
-    withBus((play) => {
-      if (tapWaiting(play, animalId)) {
-        sound.play('tap')
-        persistAll()
-      }
-    })
-  }
-
-  function busTapSeat(index: number) {
-    withBus((play) => {
-      if (tapSeat(play, index)) {
-        sound.play('tap')
-        persistAll()
-      }
-    })
-  }
-
-  function busTapOff(animalId: string) {
-    withBus((play) => {
-      if (tapOffArea(play, animalId)) {
-        sound.play('tap')
-        persistAll()
-      }
-    })
-  }
-
-  function busUndo() {
-    withBus((play) => {
-      if (undoLast(play)) {
-        sound.play('tap')
-        persistAll()
-      }
-    })
-  }
-
-  function busResetStop() {
-    withBus((play) => {
-      if (resetStation(play)) persistAll()
-    })
-  }
-
-  function busHelper() {
-    withBus((play) => {
-      if (toggleHelper(play)) persistAll()
-    })
-  }
-
-  function busDepart() {
-    withBus((play) => {
-      const result = depart(play)
-      if (result === 'locked') return
-      if (result !== 'ok') {
-        sound.play('wrong')
-        persistAll()
-        return
-      }
-      sound.play('correct')
-      clearBusTimer()
-      if (reducedMotion()) {
-        play.motion = 'flash'
-        persistAll()
-        busTimer = delay(() => {
-          busTimer = 0
-          if (!state.bus?.moving) return
-          const next = arriveNext(state.bus)
-          state.bus.motion = 'idle'
-          if (next === 'done') finishBus()
-          else persistAll()
-        }, BUS_FLASH_MS)
-        return
-      }
-      play.motion = 'leave'
-      persistAll()
-      busTimer = delay(() => {
-        busTimer = 0
-        if (!state.bus?.moving) return
-        const next = arriveNext(state.bus, true)
-        if (next === 'done') {
-          finishBus()
-          return
-        }
-        persistAll()
-        busTimer = delay(() => {
-          busTimer = 0
-          if (!state.bus?.moving) return
-          state.bus.moving = false
-          state.bus.motion = 'idle'
-          persistAll()
-        }, BUS_ENTER_MS)
-      }, BUS_LEAVE_MS)
-    })
-  }
-
-  function busSpeakNumber() {
-    const play = state.bus
-    if (!play || play.settled || !play.helperOpen) return
-    speakChinese({
-      text: zhCount(currentStation(play).target),
-      synth: synthOf(),
-    })
-  }
-
-  function busHelp() {
-    withBus((play) => {
-      if (toggleHelper(play)) persistAll()
-    })
-    if (state.bus?.helperOpen) busSpeakNumber()
-    else cancelSpeech()
   }
 
   function withTrain(action: (play: TrainPlay) => void) {
@@ -2501,13 +2274,7 @@ export function createAppSession(
       gridTapDigit,
       gridTapDelete,
       gridTapConfirm,
-      busTapWaiting,
-      busTapSeat,
-      busTapOff,
-      busUndo,
-      busDepart,
       anotherRound,
-      anotherBus,
       anotherSeesaw,
       anotherBowl,
       anotherFrog,
@@ -2522,7 +2289,6 @@ export function createAppSession(
   }
 
   function dispose() {
-    clearBusTimer()
     clearSeesawTimer()
     clearBowlTimer()
     clearFrogTimer()
@@ -2553,12 +2319,10 @@ export function createAppSession(
     applyPracticeRange,
     restartPracticeRound,
     anotherRound,
-    openBus,
     openPractice,
     openSeesaw,
     openBowl,
     switchPlay,
-    anotherBus,
     anotherSeesaw,
     anotherBowl,
     openFrog,
@@ -2628,17 +2392,7 @@ export function createAppSession(
     bowlTapConfirm,
     bowlHelp,
     flushBowlMove,
-    busTapWaiting,
-    busTapSeat,
-    busTapOff,
-    busUndo,
-    busResetStop,
-    busHelper,
-    busHelp,
-    busDepart,
-    busSpeakNumber,
     cancelSpeech,
-    flushBusMove,
     dispose,
   }
 }

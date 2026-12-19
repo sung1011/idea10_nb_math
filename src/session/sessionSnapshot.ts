@@ -1,5 +1,4 @@
 import { bowlForDisk, createBowlPlay, hasBowlProgress, type BowlPlay } from '../logic/bowlMove'
-import { hasBusProgress as playHasProgress, type BusPlay } from '../logic/busMove'
 import { clockForDisk, hasClockProgress, type ClockPlay } from '../logic/clockMove'
 import { createCrocPlay, crocForDisk, hasCrocProgress, type CrocPlay } from '../logic/crocMove'
 import { makeCrocRound } from '../logic/crocProblem'
@@ -26,7 +25,6 @@ import { makeTenboxRound } from '../logic/tenboxProblem'
 import { hasTrainProgress, trainForDisk, type TrainPlay } from '../logic/trainMove'
 import { STORAGE_VERSION, type SaveData } from '../storage/appStorage'
 import {
-  busForDisk,
   emptyPractice,
   gameViewFrom,
   livePractice,
@@ -37,8 +35,6 @@ export type View =
   | 'practice'
   | 'complete'
   | 'settings'
-  | 'bus'
-  | 'busComplete'
   | 'seesaw'
   | 'seesawComplete'
   | 'bowl'
@@ -83,7 +79,6 @@ export type AppState = {
   settingsOpenedView: View | null
   stickerEmoji: string
   stickerId: StickerId | ''
-  busSticker: StickerId | ''
   seesawSticker: StickerId | ''
   bowlSticker: StickerId | ''
   frogSticker: StickerId | ''
@@ -95,7 +90,6 @@ export type AppState = {
   shopSticker: StickerId | ''
   gridSticker: StickerId | ''
   stickerBag: StickerBag
-  bus: BusPlay | null
   seesaw: SeesawPlay | null
   bowl: BowlPlay | null
   frog: FrogPlay | null
@@ -123,7 +117,6 @@ export function hasRoundProgress(state: AppState): boolean {
 export function hasBusyProgress(state: AppState): boolean {
   return (
     hasRoundProgress(state) ||
-    playHasProgress(state.bus) ||
     hasSeesawProgress(state.seesaw) ||
     hasBowlProgress(state.bowl) ||
     hasFrogProgress(state.frog) ||
@@ -317,7 +310,6 @@ export function buildPlaySnapshot(
   return {
     view,
     practice,
-    bus: state.bus ? busForDisk(state.bus) : null,
     seesaw,
     bowl,
     frog,
@@ -328,7 +320,6 @@ export function buildPlaySnapshot(
     ...(clock ? { clock } : {}),
     ...(shop ? { shop } : {}),
     ...(grid ? { grid } : {}),
-    ...(isStickerId(state.busSticker) ? { busSticker: state.busSticker } : {}),
     ...(isStickerId(state.seesawSticker) ? { seesawSticker: state.seesawSticker } : {}),
     ...(isStickerId(state.bowlSticker) ? { bowlSticker: state.bowlSticker } : {}),
     ...(isStickerId(state.frogSticker) ? { frogSticker: state.frogSticker } : {}),

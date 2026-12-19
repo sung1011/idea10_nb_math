@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { ACKED_VERSION_KEY } from '../logic/appVersion'
 import { isFrogProblem } from '../logic/frogProblem'
 import { isZeroRelated, mulberry32, problemKey, type Problem } from '../logic/makeProblem'
-import { currentStation, onboardCount } from '../logic/busMove'
-import { STATION_COUNT } from '../logic/busRoute'
 import { DEFAULT_SAVE, STORAGE_KEY, memoryStorage } from '../storage/appStorage'
 import {
   createAppSession,
@@ -267,43 +265,6 @@ describe('练习会话', () => {
   })
 })
 
-function touchBus(session: ReturnType<typeof createAppSession>) {
-  const play = session.state.bus
-  if (!play) throw new Error('no bus')
-  if (currentStation(play).kind === 'board') {
-    const next = play.waiting[0]
-    if (!next) throw new Error('no waiting')
-    session.busTapWaiting(next.id)
-    return
-  }
-  const index = play.seats.findIndex((seat) => seat)
-  session.busTapSeat(index)
-}
-
-function fillCurrentStop(session: ReturnType<typeof createAppSession>) {
-  const play = session.state.bus
-  if (!play) throw new Error('no bus')
-  const target = currentStation(play).target
-  if (currentStation(play).kind === 'board') {
-    while (onboardCount(play.seats) < target) {
-      const next = play.waiting[0]
-      if (!next) throw new Error('no waiting')
-      session.busTapWaiting(next.id)
-    }
-  } else {
-    while (onboardCount(play.seats) > target) {
-      const index = play.seats.findIndex((seat) => seat)
-      session.busTapSeat(index)
-    }
-  }
-}
-
-function passCurrentStop(session: ReturnType<typeof createAppSession>) {
-  fillCurrentStop(session)
-  session.busDepart()
-  if (session.state.bus?.moving) session.flushBusMove()
-}
-
 function mockDelay() {
   let pending: (() => void) | null = null
   const waits: number[] = []
@@ -339,321 +300,6 @@ function instantDelay() {
   }
 }
 
-describe('坐车会话', () => {
-  it('默认仍是算术；坐车与算术内存互留；数字键不污染坐车', () => {
-    const session = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(30),
-      reducedMotion: () => true,
-    })
-    session.tapDigit('3')
-    session.openBus()
-    expect(session.state.view).toBe('bus')
-    expect(session.state.bus).toBeTruthy()
-    const key = new KeyboardEvent('keydown', { key: '7', bubbles: true, cancelable: true })
-    Object.defineProperty(key, 'target', { value: document.body })
-    session.handleKeydown(key)
-    expect(session.state.input).toBe('3')
-    session.openPractice()
-    expect(session.state.view).toBe('practice')
-    expect(session.state.input).toBe('3')
-    expect(session.state.bus).toBeTruthy()
-  })
-
-  it('从坐车进设置改算术模式，返回不丢车局', () => {
-    const session = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(31),
-      reducedMotion: () => true,
-    })
-    session.openBus()
-    const firstStop = session.state.bus?.trip.stations[0]?.name
-    touchBus(session)
-    session.openSettings()
-    session.setMode('add')
-    session.closeSettings()
-    expect(session.state.view).toBe('bus')
-    expect(session.state.bus?.trip.stations[0]?.name).toBe(firstStop)
-    expect(session.state.bus?.stack.length).toBe(1)
-    expect(session.state.mode).toBe('add')
-  })
-
-  it('未完成坐车算更新进度；完成页不算；算术完成也不误报', () => {
-    const session = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(32),
-      reducedMotion: () => true,
-    })
-    expect(hasBusyProgress(session.state)).toBe(false)
-    session.openBus()
-    expect(hasBusyProgress(session.state)).toBe(false)
-    touchBus(session)
-    expect(hasBusyProgress(session.state)).toBe(true)
-    session.openSettings()
-    expect(hasBusyProgress(session.state)).toBe(true)
-    session.closeSettings()
-    while (!session.state.bus?.settled) passCurrentStop(session)
-    expect(session.state.view).toBe('busComplete')
-    expect(hasBusyProgress(session.state)).toBe(false)
-    session.openSettings()
-    expect(hasBusyProgress(session.state)).toBe(false)
-  })
-
-  it('完成十题只结算一次；独立完成允许试错；看帮手不算独立', () => {
-    const storage = memoryStorage()
-    const session = createAppSession({
-      storage,
-      rng: mulberry32(33),
-      reducedMotion: () => true,
-    })
-    session.openBus()
-    expect(session.state.bus?.trip.stations).toHaveLength(STATION_COUNT)
-    session.busDepart()
-    expect(session.state.bus?.adjustThisTrip).toBe(1)
-    session.busDepart()
-    expect(session.state.bus?.adjustThisTrip).toBe(1)
-    for (let i = 0; i < 5; i += 1) passCurrentStop(session)
-    expect(session.state.bus?.settled).toBe(false)
-    expect(session.state.view).toBe('bus')
-    expect(session.state.stats.busTripsCompleted).toBe(0)
-    expect(session.state.bus?.stationIndex).toBe(5)
-    while (!session.state.bus?.settled) passCurrentStop(session)
-    expect(session.state.stats.busTripsCompleted).toBe(1)
-    expect(session.state.stats.busSoloCompleted).toBe(1)
-    expect(session.state.stats.busAdjustCount).toBe(1)
-    session.anotherBus()
-    session.anotherBus()
-    expect(session.state.stats.busTripsCompleted).toBe(1)
-    session.busHelper()
-    while (!session.state.bus?.settled) passCurrentStop(session)
-    expect(session.state.stats.busTripsCompleted).toBe(2)
-    expect(session.state.stats.busSoloCompleted).toBe(1)
-    expect(session.state.stats.busHintCount).toBe(1)
-  })
-
-  it('动画连点不重复过站；设置会先落地动画', () => {
-    const timer = mockDelay()
-    const session = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(34),
-      reducedMotion: () => false,
-      delay: timer.delay,
-      cancelDelay: timer.cancel,
-    })
-    session.openBus()
-    fillCurrentStop(session)
-    session.busDepart()
-    expect(session.state.bus?.moving).toBe(true)
-    expect(session.state.bus?.motion).toBe('leave')
-    session.busDepart()
-    session.busTapSeat(0)
-    expect(session.state.bus?.stationIndex).toBe(0)
-    session.openSettings()
-    expect(session.state.bus?.moving).toBe(false)
-    expect(session.state.bus?.stationIndex).toBe(1)
-    expect(session.state.bus?.motion).toBe('idle')
-    expect(timer.isEmpty()).toBe(true)
-    session.closeSettings()
-    expect(session.state.view).toBe('bus')
-  })
-
-  it('驶离后换站再驶入；驶入中flush只落地一次', () => {
-    const timer = mockDelay()
-    const session = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(39),
-      reducedMotion: () => false,
-      delay: timer.delay,
-      cancelDelay: timer.cancel,
-    })
-    session.openBus()
-    fillCurrentStop(session)
-    session.busDepart()
-    expect(session.state.bus?.motion).toBe('leave')
-    expect(session.state.bus?.stationIndex).toBe(0)
-    timer.fire()
-    expect(session.state.bus?.stationIndex).toBe(1)
-    expect(session.state.bus?.moving).toBe(true)
-    expect(session.state.bus?.motion).toBe('enter')
-    const at = session.state.bus!.stationIndex
-    session.busDepart()
-    session.busTapSeat(0)
-    expect(session.state.bus?.stationIndex).toBe(at)
-    session.openSettings()
-    expect(session.state.bus?.stationIndex).toBe(at)
-    expect(session.state.bus?.moving).toBe(false)
-    expect(session.state.bus?.motion).toBe('idle')
-    session.closeSettings()
-    expect(session.state.view).toBe('bus')
-  })
-
-  it('减弱动画用灯光阶段过站，错误发车不走', () => {
-    const timer = mockDelay()
-    const session = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(40),
-      reducedMotion: () => true,
-      delay: timer.delay,
-      cancelDelay: timer.cancel,
-    })
-    session.openBus()
-    session.busDepart()
-    expect(session.state.bus?.motion).toBe('idle')
-    expect(session.state.bus?.moving).toBe(false)
-    expect(timer.isEmpty()).toBe(true)
-    fillCurrentStop(session)
-    session.busDepart()
-    expect(session.state.bus?.motion).toBe('flash')
-    expect(session.state.bus?.stationIndex).toBe(0)
-    timer.fire()
-    expect(session.state.bus?.stationIndex).toBe(1)
-    expect(session.state.bus?.motion).toBe('idle')
-    expect(session.state.bus?.moving).toBe(false)
-  })
-
-  it('末站驶离后出票，不再驶入', () => {
-    const timer = mockDelay()
-    const session = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(41),
-      reducedMotion: () => false,
-      delay: timer.delay,
-      cancelDelay: timer.cancel,
-    })
-    session.openBus()
-    while ((session.state.bus?.stationIndex ?? 0) < STATION_COUNT - 1) {
-      fillCurrentStop(session)
-      session.busDepart()
-      timer.fire()
-      timer.fire()
-    }
-    expect(session.state.bus?.stationIndex).toBe(STATION_COUNT - 1)
-    fillCurrentStop(session)
-    session.busDepart()
-    expect(session.state.view).toBe('bus')
-    expect(session.state.bus?.motion).toBe('leave')
-    timer.fire()
-    expect(session.state.view).toBe('busComplete')
-    expect(session.state.stats.busTripsCompleted).toBe(1)
-  })
-
-  it('无语音朗读静默失败；完成坐车刷新仍出票且统计不加', () => {
-    const storage = memoryStorage()
-    const session = createAppSession({
-      storage,
-      rng: mulberry32(35),
-      reducedMotion: () => true,
-      synth: null,
-    })
-    session.openBus()
-    session.busHelp()
-    expect(session.state.bus?.helperOpen).toBe(true)
-    expect(JSON.stringify(session.state)).not.toContain('读不出来')
-    while (!session.state.bus?.settled) passCurrentStop(session)
-    expect(session.state.stats.busTripsCompleted).toBe(1)
-    const again = createAppSession({ storage, rng: mulberry32(36), reducedMotion: () => true })
-    expect(again.state.view).toBe('busComplete')
-    expect(again.state.bus?.settled).toBe(true)
-    expect(again.state.stats.busTripsCompleted).toBe(1)
-    expect(again.state.stats.roundsCompleted).toBe(0)
-  })
-
-  it('重置清坐车统计；损坏存档完成坐车也不覆盖', () => {
-    const storage = memoryStorage({ [STORAGE_KEY]: '{bad' })
-    const session = createAppSession({
-      storage,
-      rng: mulberry32(37),
-      reducedMotion: () => true,
-    })
-    session.openBus()
-    while (!session.state.bus?.settled) passCurrentStop(session)
-    expect(storage.getItem(STORAGE_KEY)).toBe('{bad')
-    expect(session.state.stats.busTripsCompleted).toBe(0)
-
-    const ok = createAppSession({
-      storage: memoryStorage(),
-      rng: mulberry32(38),
-      reducedMotion: () => true,
-    })
-    ok.openBus()
-    while (!ok.state.bus?.settled) passCurrentStop(ok)
-    ok.openSettings()
-    ok.requestReset()
-    ok.confirmReset()
-    expect(ok.state.stats.busTripsCompleted).toBe(0)
-    expect(ok.state.view).toBe('practice')
-    expect(ok.state.bus).toBeNull()
-  })
-
-  it('坐车中途刷新续玩；动画各阶段刷新不重复过题', () => {
-    const storage = memoryStorage()
-    const timer = mockDelay()
-    const session = createAppSession({
-      storage,
-      rng: mulberry32(50),
-      reducedMotion: () => false,
-      delay: timer.delay,
-      cancelDelay: timer.cancel,
-    })
-    session.openBus()
-    fillCurrentStop(session)
-    const firstTarget = currentStation(session.state.bus!).target
-    session.busDepart()
-    expect(session.state.bus?.motion).toBe('leave')
-    const afterLeave = createAppSession({ storage, rng: mulberry32(51), reducedMotion: () => false })
-    expect(afterLeave.state.view).toBe('bus')
-    expect(afterLeave.state.bus?.moving).toBe(false)
-    expect(afterLeave.state.bus?.stationIndex).toBe(1)
-    expect(currentStation(afterLeave.state.bus!).target).not.toBe(firstTarget)
-
-    fillCurrentStop(afterLeave)
-    const enterTimer = mockDelay()
-    const moving = createAppSession({
-      storage,
-      rng: mulberry32(52),
-      reducedMotion: () => false,
-      delay: enterTimer.delay,
-      cancelDelay: enterTimer.cancel,
-    })
-    fillCurrentStop(moving)
-    moving.busDepart()
-    enterTimer.fire()
-    expect(moving.state.bus?.motion).toBe('enter')
-    const at = moving.state.bus!.stationIndex
-    const afterEnter = createAppSession({ storage, rng: mulberry32(53), reducedMotion: () => false })
-    expect(afterEnter.state.bus?.stationIndex).toBe(at)
-    expect(afterEnter.state.bus?.moving).toBe(false)
-  })
-
-  it('末题驶离中刷新只结算一次', () => {
-    const storage = memoryStorage()
-    const timer = mockDelay()
-    const session = createAppSession({
-      storage,
-      rng: mulberry32(54),
-      reducedMotion: () => false,
-      delay: timer.delay,
-      cancelDelay: timer.cancel,
-    })
-    session.openBus()
-    while ((session.state.bus?.stationIndex ?? 0) < STATION_COUNT - 1) {
-      fillCurrentStop(session)
-      session.busDepart()
-      timer.fire()
-      timer.fire()
-    }
-    fillCurrentStop(session)
-    session.busDepart()
-    expect(session.state.bus?.motion).toBe('leave')
-    expect(session.state.stats.busTripsCompleted).toBe(0)
-    const restored = createAppSession({ storage, rng: mulberry32(55), reducedMotion: () => true })
-    expect(restored.state.view).toBe('busComplete')
-    expect(restored.state.stats.busTripsCompleted).toBe(1)
-    const again = createAppSession({ storage, rng: mulberry32(56), reducedMotion: () => true })
-    expect(again.state.stats.busTripsCompleted).toBe(1)
-  })
-})
-
 describe('自动存档恢复', () => {
   it('v1 统计可迁移；初始化不覆盖；输入刷新仍在', () => {
     const storage = memoryStorage({
@@ -681,11 +327,11 @@ describe('自动存档恢复', () => {
     expect(again.state.problems).toEqual(session.state.problems)
   })
 
-  it('设置里改模式未退出就刷新：新模式新题且不丢坐车', () => {
+  it('设置里改模式未退出就刷新：新模式新题且不丢跷跷板', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(62), reducedMotion: () => true })
-    session.openBus()
-    const tripStart = session.state.bus?.trip.startCount
+    session.openSeesaw()
+    session.seesawTapDigit('2')
     session.openSettings()
     session.setMode('add')
     expect(session.state.problems.some((item) => item.op === '-')).toBe(true)
@@ -693,14 +339,14 @@ describe('自动存档恢复', () => {
     expect(disk.mode).toBe('add')
     expect(disk.play.practice.mode).toBe('add')
     expect(disk.play.practice.problems.every((item: { op: string }) => item.op === '+')).toBe(true)
-    expect(disk.play.seesaw).toBeNull()
+    expect(disk.play.seesaw.input).toBe('2')
     expect(disk.play.bowl).toBeNull()
-    expect(disk.play.view).toBe('bus')
+    expect(disk.play.view).toBe('seesaw')
     const again = createAppSession({ storage, rng: mulberry32(63), reducedMotion: () => true })
     expect(again.state.mode).toBe('add')
-    expect(again.state.view).toBe('bus')
+    expect(again.state.view).toBe('seesaw')
     expect(again.state.problems.every((item) => item.op === '+')).toBe(true)
-    expect(again.state.bus?.trip.startCount).toBe(tripStart)
+    expect(again.state.seesaw?.input).toBe('2')
   })
 
   it('更高版本不覆盖；写失败不改统计', () => {
@@ -726,20 +372,22 @@ describe('自动存档恢复', () => {
     expect(session.state.storageMessage).toContain('写入失败')
   })
 
-  it('两玩法互留：算术输入和坐车进度都能恢复', () => {
+  it('旧存档 view 为 bus 时平滑回退到算术页并保留历史局数与输入', () => {
     const storage = memoryStorage()
-    const session = createAppSession({ storage, rng: mulberry32(66), reducedMotion: () => true })
-    session.tapDigit('4')
-    session.openBus()
-    fillCurrentStop(session)
-    session.busDepart()
-    session.flushBusMove()
-    const index = session.state.bus!.stationIndex
+    const seed = createAppSession({ storage, rng: mulberry32(66), reducedMotion: () => true })
+    seed.tapDigit('4')
+    const raw = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as Record<string, unknown> & {
+      play: Record<string, unknown>
+    }
+    raw.busTripsCompleted = 3
+    raw.play.view = 'bus'
+    raw.play.bus = { stationIndex: 2 }
+    storage.setItem(STORAGE_KEY, JSON.stringify(raw))
     const restored = createAppSession({ storage, rng: mulberry32(67), reducedMotion: () => true })
-    expect(restored.state.view).toBe('bus')
-    expect(restored.state.bus?.stationIndex).toBe(index)
-    restored.openPractice()
+    expect(restored.state.view).toBe('practice')
     expect(restored.state.input).toBe('4')
+    expect(restored.state.stats.busTripsCompleted).toBe(3)
+    expect(restored.state.writable).toBe(true)
   })
 
   it('设置刷新回到进入前玩法；算术里改模式未退出则新开算术', () => {
@@ -761,43 +409,13 @@ describe('自动存档恢复', () => {
     expect(afterMode.state.problems.every((item) => item.op === '+')).toBe(true)
   })
 
-  it('有效快照初始化不覆盖；发车失败锁可恢复', () => {
+  it('有效快照初始化不覆盖', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(71), reducedMotion: () => true })
     session.tapDigit('6')
     const raw = storage.getItem(STORAGE_KEY)
     createAppSession({ storage, rng: mulberry32(72) })
     expect(storage.getItem(STORAGE_KEY)).toBe(raw)
-    const bus = createAppSession({ storage, rng: mulberry32(73), reducedMotion: () => true })
-    bus.openBus()
-    bus.busDepart()
-    expect(bus.state.bus?.departLocked).toBe(true)
-    const again = createAppSession({ storage, rng: mulberry32(74), reducedMotion: () => true })
-    expect(again.state.view).toBe('bus')
-    expect(again.state.bus?.departLocked).toBe(true)
-    expect(again.state.input).toBe('6')
-  })
-
-  it('减弱动画闪灯中刷新已到下一题', () => {
-    const storage = memoryStorage()
-    const timer = mockDelay()
-    const session = createAppSession({
-      storage,
-      rng: mulberry32(75),
-      reducedMotion: () => true,
-      delay: timer.delay,
-      cancelDelay: timer.cancel,
-    })
-    session.openBus()
-    fillCurrentStop(session)
-    session.busDepart()
-    expect(session.state.bus?.motion).toBe('flash')
-    expect(session.state.bus?.stationIndex).toBe(0)
-    const restored = createAppSession({ storage, rng: mulberry32(76), reducedMotion: () => true })
-    expect(restored.state.bus?.moving).toBe(false)
-    expect(restored.state.bus?.motion).toBe('idle')
-    expect(restored.state.bus?.stationIndex).toBe(1)
-    expect(restored.state.stats.busTripsCompleted).toBe(0)
   })
 })
 
@@ -816,8 +434,8 @@ describe('跷跷板会话', () => {
     const firstRight = session.state.seesaw!.right
     typeUnknown(session, 1)
     expect(session.state.seesaw?.right).toBe(firstRight)
-    session.switchPlay('bus')
-    expect(session.state.view).toBe('bus')
+    session.switchPlay('bowl')
+    expect(session.state.view).toBe('bowl')
     session.switchPlay('practice')
     expect(session.state.view).toBe('practice')
     expect(session.state.input).toBe('3')
@@ -830,8 +448,8 @@ describe('跷跷板会话', () => {
     expect(restored.state.view).toBe('seesaw')
     restored.switchPlay('practice')
     expect(restored.state.input).toBe('3')
-    restored.switchPlay('bus')
-    expect(restored.state.bus).toBeTruthy()
+    restored.switchPlay('bowl')
+    expect(restored.state.bowl).toBeTruthy()
   })
 
   it('错答停错误倾角后还原；超过 10 不改盘；0 变化必须提交', () => {
@@ -1112,11 +730,9 @@ describe('跷跷板会话', () => {
     expect(again.state.stats.seesawRoundsCompleted).toBe(1)
   })
 
-  it('设置改模式未退出刷新：新开算术和盖碗，坐车与跷跷板留下', () => {
+  it('设置改模式未退出刷新：新开算术和盖碗，跷跷板留下', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(90), reducedMotion: () => true })
-    session.openBus()
-    const startCount = session.state.bus?.trip.startCount
     session.openSeesaw()
     const seesawInput = session.state.seesaw!.problems[0]!.op
     session.seesawTapDigit('1')
@@ -1130,12 +746,10 @@ describe('跷跷板会话', () => {
     expect(disk.play.seesaw.input).toBe('1')
     expect(disk.play.seesaw.problems[0].op).toBe(seesawInput)
     expect(disk.play.view).toBe('bowl')
-    expect(disk.play.bus.trip.startCount).toBe(startCount)
     const again = createAppSession({ storage, rng: mulberry32(91), reducedMotion: () => true })
     expect(again.state.view).toBe('bowl')
     expect(again.state.bowl?.problems.every((item) => item.op === '+')).toBe(true)
     expect(again.state.seesaw?.input).toBe('1')
-    expect(again.state.bus?.trip.startCount).toBe(startCount)
   })
 
   it('未完成跷跷板算更新进度；完成页不算', () => {
@@ -1164,12 +778,10 @@ describe('跷跷板会话', () => {
     expect(hasBusyProgress(session.state)).toBe(false)
   })
 
-  it('v2 存档升 v4 保留算术坐车，跷跷板和盖碗从空开始', () => {
+  it('v2 存档升 v5 保留算术，跷跷板和盖碗从空开始', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(94), reducedMotion: () => true })
     session.tapDigit('4')
-    session.openBus()
-    const index = session.state.bus!.stationIndex
     const raw = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as Record<string, unknown> & {
       play: Record<string, unknown>
     }
@@ -1180,20 +792,17 @@ describe('跷跷板会话', () => {
     delete raw.play.seesaw
     storage.setItem(STORAGE_KEY, JSON.stringify(raw))
     const again = createAppSession({ storage, rng: mulberry32(95), reducedMotion: () => true })
-    expect(again.state.view).toBe('bus')
-    expect(again.state.bus?.stationIndex).toBe(index)
+    expect(again.state.view).toBe('practice')
     expect(again.state.seesaw).toBeNull()
     expect(again.state.bowl).toBeNull()
     expect(again.state.stats.seesawRoundsCompleted).toBe(0)
     expect(again.state.stats.bowlRoundsCompleted).toBe(0)
-    again.openPractice()
     expect(again.state.input).toBe('4')
     again.openSeesaw()
     expect(again.state.view).toBe('seesaw')
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
     expect(saved.version).toBe(5)
     expect(saved.play.practice.input).toBe('4')
-    expect(saved.play.bus.stationIndex).toBe(index)
   })
 
   it('完成页互切不重开不双计；再来一次才新开；同玩法选择无效', () => {
@@ -1222,8 +831,8 @@ describe('跷跷板会话', () => {
     expect(session.state.stats.seesawRoundsCompleted).toBe(1)
     const again = createAppSession({ storage, rng: mulberry32(97), reducedMotion: () => true })
     expect(again.state.view).toBe('seesawComplete')
-    again.switchPlay('bus')
-    expect(again.state.view).toBe('bus')
+    again.switchPlay('bowl')
+    expect(again.state.view).toBe('bowl')
     again.switchPlay('seesaw')
     expect(again.state.view).toBe('seesawComplete')
     expect(again.state.stats.seesawRoundsCompleted).toBe(1)
@@ -1273,7 +882,7 @@ describe('跷跷板会话', () => {
     expect(restored.state.stats.seesawRoundsCompleted).toBe(0)
   })
 
-  it('设置返回完成页；完成算术切坐车再回来仍是完成页', () => {
+  it('设置返回完成页；完成算术切其他玩法再回来仍是完成页', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(100), reducedMotion: () => true })
     while (!session.state.settled) {
@@ -1286,7 +895,7 @@ describe('跷跷板会话', () => {
     session.openSettings()
     session.closeSettings()
     expect(session.state.view).toBe('complete')
-    session.switchPlay('bus')
+    session.switchPlay('seesaw')
     session.switchPlay('practice')
     expect(session.state.view).toBe('complete')
     expect(session.state.stats.roundsCompleted).toBe(1)
@@ -1301,7 +910,7 @@ describe('盖碗会话', () => {
     for (const d of String(value)) session.bowlTapDigit(d)
   }
 
-  it('四玩法互切保留进度；盖碗选数不揭盖', () => {
+  it('多玩法互切保留进度；盖碗选数不揭盖', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(110), reducedMotion: () => true })
     session.tapDigit('3')
@@ -1314,7 +923,7 @@ describe('盖碗会话', () => {
     expect(session.state.bowl?.motion).toBe('idle')
     session.switchPlay('seesaw')
     session.seesawTapDigit('2')
-    session.switchPlay('bus')
+    session.switchPlay('frog')
     session.switchPlay('practice')
     expect(session.state.input).toBe('3')
     session.switchPlay('bowl')
@@ -1444,12 +1053,10 @@ describe('盖碗会话', () => {
     expect(again.state.stickerBag.next).toBe(1)
   })
 
-  it('v3 未完成三玩法升 v4 后盖碗新开，另三局仍在', () => {
+  it('v3 未完成玩法升 v5 后盖碗新开，另两局仍在', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(116), reducedMotion: () => true })
     session.tapDigit('7')
-    session.switchPlay('bus')
-    const station = session.state.bus!.stationIndex
     session.switchPlay('seesaw')
     session.seesawTapDigit('2')
     const raw = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as Record<string, unknown> & {
@@ -1464,7 +1071,6 @@ describe('盖碗会话', () => {
     storage.setItem(STORAGE_KEY, JSON.stringify(raw))
     const loaded = createAppSession({ storage, rng: mulberry32(117), reducedMotion: () => true })
     expect(loaded.state.seesaw?.input).toBe('2')
-    expect(loaded.state.bus?.stationIndex).toBe(station)
     loaded.switchPlay('practice')
     expect(loaded.state.input).toBe('7')
     expect(loaded.state.bowl).toBeNull()
@@ -1474,7 +1080,6 @@ describe('盖碗会话', () => {
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
     expect(saved.version).toBe(5)
     expect(saved.play.practice.input).toBe('7')
-    expect(saved.play.bus.stationIndex).toBe(station)
     expect(saved.play.seesaw.input).toBe('2')
     expect(saved.play.bowl.problems).toHaveLength(10)
   })
@@ -1585,23 +1190,28 @@ describe('贴纸奖励', () => {
 
   function awardOf(session: ReturnType<typeof createAppSession>) {
     if (session.state.view === 'complete') return session.state.stickerId
-    if (session.state.view === 'busComplete') return session.state.busSticker
     if (session.state.view === 'seesawComplete') return session.state.seesawSticker
     if (session.state.view === 'bowlComplete') return session.state.bowlSticker
     throw new Error(session.state.view)
   }
 
-  function finishPlay(session: ReturnType<typeof createAppSession>, kind: 'practice' | 'bus' | 'seesaw') {
+  function finishPlay(session: ReturnType<typeof createAppSession>, kind: 'practice' | 'bowl' | 'seesaw') {
     if (kind === 'practice') {
       session.switchPlay('practice')
       if (session.state.view === 'complete') session.anotherRound()
       finishRound(session)
       return
     }
-    if (kind === 'bus') {
-      session.switchPlay('bus')
-      if (session.state.view === 'busComplete') session.anotherBus()
-      while (session.state.view === 'bus') passCurrentStop(session)
+    if (kind === 'bowl') {
+      session.switchPlay('bowl')
+      if (session.state.view === 'bowlComplete') session.anotherBowl()
+      while (session.state.view === 'bowl') {
+        const play = session.state.bowl!
+        const problem = play.problems[play.index]
+        if (!problem) throw new Error('no bowl problem')
+        for (const digit of String(problem.b)) session.bowlTapDigit(digit)
+        session.bowlTapConfirm()
+      }
       return
     }
     session.switchPlay('seesaw')
@@ -1617,7 +1227,7 @@ describe('贴纸奖励', () => {
 
   it('三玩法合计连续 25 次结算 25 个 ID 不重复，第 26 次开新轮', () => {
     const session = makeSession()
-    const kinds = ['practice', 'bus', 'seesaw'] as const
+    const kinds = ['practice', 'bowl', 'seesaw'] as const
     const ids: string[] = []
     for (let i = 0; i < 25; i += 1) {
       finishPlay(session, kinds[i % 3]!)
@@ -1630,7 +1240,7 @@ describe('贴纸奖励', () => {
     expect(session.state.stickerBag.next).toBe(1)
     expect(ids).toContain(awardOf(session))
     expect(session.state.stats.roundsCompleted).toBe(10)
-    expect(session.state.stats.busTripsCompleted).toBe(8)
+    expect(session.state.stats.bowlRoundsCompleted).toBe(8)
     expect(session.state.stats.seesawRoundsCompleted).toBe(8)
   })
 
@@ -1639,16 +1249,16 @@ describe('贴纸奖励', () => {
     const first = makeSession(storage, 202)
     finishPlay(first, 'practice')
     const one = first.state.stickerId
-    finishPlay(first, 'bus')
-    const two = first.state.busSticker
+    finishPlay(first, 'bowl')
+    const two = first.state.bowlSticker
     expect(one).not.toBe(two)
     expect(first.state.stickerBag.next).toBe(2)
     first.switchPlay('practice')
     expect(first.state.view).toBe('complete')
     expect(first.state.stickerId).toBe(one)
-    first.switchPlay('bus')
-    expect(first.state.view).toBe('busComplete')
-    expect(first.state.busSticker).toBe(two)
+    first.switchPlay('bowl')
+    expect(first.state.view).toBe('bowlComplete')
+    expect(first.state.bowlSticker).toBe(two)
     expect(first.state.stickerBag.next).toBe(2)
     const again = makeSession(storage, 203)
     expect(again.state.stickerBag.next).toBe(2)
@@ -1657,7 +1267,7 @@ describe('贴纸奖励', () => {
     expect(again.state.seesawSticker).toBe(first.state.stickerBag.order[2])
     expect(again.state.stickerBag.next).toBe(3)
     expect(again.state.stats.roundsCompleted).toBe(1)
-    expect(again.state.stats.busTripsCompleted).toBe(1)
+    expect(again.state.stats.bowlRoundsCompleted).toBe(1)
     expect(again.state.stats.seesawRoundsCompleted).toBe(1)
   })
 
@@ -1710,17 +1320,16 @@ describe('贴纸奖励', () => {
     expect(third.state.stickerBag.next).toBe(1)
   })
 
-  it('0.6.8 旧完成档保留 emoji，缺贴纸的坐车完成页不消耗新袋', () => {
+  it('0.6.8 旧完成档保留 emoji，历史 busTripsCompleted 统计仍保留且不消耗新袋', () => {
     const storage = memoryStorage()
     const seed = makeSession(storage, 207)
     seed.switchPlay('seesaw')
     seed.seesawTapDigit('1')
-    seed.switchPlay('bus')
     const disk = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as {
       play: {
         view: string
         practice: { settled: boolean; stickerEmoji: string; input: string; index: number }
-        bus: { settled: boolean; accounted: boolean }
+        bus?: { settled: boolean; accounted: boolean }
         seesaw: { index: number; input: string; right: number; problems: { a: number }[] }
       }
       roundsCompleted: number
@@ -1731,8 +1340,7 @@ describe('贴纸奖励', () => {
     disk.play.practice.stickerEmoji = '🌸'
     disk.play.practice.input = ''
     disk.play.practice.index = 9
-    disk.play.bus.settled = true
-    disk.play.bus.accounted = true
+    disk.play.bus = { settled: true, accounted: true }
     disk.play.seesaw.index = 2
     disk.play.seesaw.input = '1'
     disk.play.seesaw.right = disk.play.seesaw.problems[2]!.a
@@ -1744,17 +1352,11 @@ describe('贴纸奖励', () => {
     expect(loaded.state.view).toBe('complete')
     expect(loaded.state.stickerId).toBe('')
     expect(loaded.state.stickerEmoji).toBe('🌸')
-    expect(loaded.state.busSticker).toBe('')
     expect(loaded.state.seesaw?.index).toBe(2)
     expect(loaded.state.seesaw?.input).toBe('1')
     expect(loaded.state.stickerBag.next).toBe(0)
     expect(loaded.state.stickerBag.order).toEqual([])
     expect(loaded.state.stats.roundsCompleted).toBe(4)
-    expect(loaded.state.stats.busTripsCompleted).toBe(2)
-    loaded.switchPlay('bus')
-    expect(loaded.state.view).toBe('busComplete')
-    expect(loaded.state.busSticker).toBe('')
-    expect(loaded.state.stickerBag.next).toBe(0)
     expect(loaded.state.stats.busTripsCompleted).toBe(2)
   })
 })
@@ -1804,7 +1406,7 @@ describe('算式范围设置', () => {
     expect(session.state.stickerBag.next).toBe(bagNext)
   })
 
-  it('坐车、跷跷板、盖碗新开仍 10 以内，不跟算式范围', () => {
+  it('跷跷板、盖碗新开仍 10 以内，不跟算式范围', () => {
     const storage = memoryStorage()
     const session = createAppSession({ storage, rng: mulberry32(301), reducedMotion: () => true })
     session.tapDigit('4')
@@ -1815,9 +1417,6 @@ describe('算式范围设置', () => {
     expect(session.state.seesaw?.problems.every(withinTen)).toBe(true)
     session.switchPlay('bowl')
     expect(session.state.bowl?.problems.every(withinTen)).toBe(true)
-    session.switchPlay('bus')
-    expect(session.state.bus?.trip.startCount).toBeLessThanOrEqual(10)
-    expect(session.state.bus?.trip.stations.every((stop) => stop.target <= 10)).toBe(true)
     session.switchPlay('practice')
     expect(session.state.input).toBe('4')
     expect(session.state.problems.every(withinTen)).toBe(true)
@@ -1849,7 +1448,7 @@ describe('图形玩法新题不含 0', () => {
     return items.every((item) => item.a > 0 && item.b > 0 && item.answer > 0 && !isZeroRelated(item))
   }
 
-  it('坐车、跷跷板、小老鼠新开局 a、b、得数都不是 0；算式仍可出 0', () => {
+  it('跷跷板、小老鼠新开局 a、b、得数都不是 0；算式仍可出 0', () => {
     let sawPracticeZero = false
     for (let seed = 1; seed <= 80; seed += 1) {
       const session = createAppSession({
@@ -1866,16 +1465,6 @@ describe('图形玩法新题不含 0', () => {
       expect(noneZero(session.state.bowl!.problems)).toBe(true)
       expect(session.state.bowl!.problems.some((item) => item.op === '+')).toBe(true)
       expect(session.state.bowl!.problems.some((item) => item.op === '-')).toBe(true)
-      session.switchPlay('bus')
-      const trip = session.state.bus!.trip
-      expect(trip.startCount).toBeGreaterThan(0)
-      let current = trip.startCount
-      for (const station of trip.stations) {
-        expect(current).toBeGreaterThan(0)
-        expect(station.target).toBeGreaterThan(0)
-        expect(station.target).not.toBe(current)
-        current = station.target
-      }
     }
     expect(sawPracticeZero).toBe(true)
   })
