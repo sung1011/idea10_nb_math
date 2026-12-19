@@ -110,6 +110,17 @@ import {
 } from '../logic/clockMove'
 import { makeClockRound } from '../logic/clockProblem'
 import {
+  arriveDigitalNext,
+  chooseDigitalTime,
+  createDigitalPlay,
+  DIGITAL_BEEP_MS,
+  DIGITAL_SHAKE_MS,
+  restoreDigital,
+  toggleDigitalHint,
+  type DigitalPlay,
+} from '../logic/digitalMove'
+import { makeDigitalRound } from '../logic/digitalProblem'
+import {
   arriveGridNext,
   confirmGrid,
   createGridPlay,
@@ -247,6 +258,7 @@ export function createAppSession(
   let squirrelTimer = 0
   let tenboxTimer = 0
   let clockTimer = 0
+  let digitalTimer = 0
   let shopTimer = 0
   let gridTimer = 0
   let hydrated = false
@@ -286,6 +298,7 @@ export function createAppSession(
     squirrelSticker: '',
     tenboxSticker: '',
     clockSticker: '',
+    digitalSticker: '',
     shopSticker: '',
     gridSticker: '',
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
@@ -297,6 +310,7 @@ export function createAppSession(
     squirrel: null,
     tenbox: null,
     clock: null,
+    digital: null,
     shop: null,
     grid: null,
   })
@@ -357,6 +371,13 @@ export function createAppSession(
     if (clockTimer) {
       cancelDelay(clockTimer)
       clockTimer = 0
+    }
+  }
+
+  function clearDigitalTimer() {
+    if (digitalTimer) {
+      cancelDelay(digitalTimer)
+      digitalTimer = 0
     }
   }
 
@@ -462,6 +483,7 @@ export function createAppSession(
         state.squirrelSticker || undefined,
         state.tenboxSticker || undefined,
         state.clockSticker || undefined,
+        state.digitalSticker || undefined,
         state.shopSticker || undefined,
         state.gridSticker || undefined,
       ],
@@ -868,6 +890,48 @@ export function createAppSession(
     persistAll()
   }
 
+  function finishDigital() {
+    const play = state.digital
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.digitalSticker = id
+    state.view = 'digitalComplete'
+    persistAll({
+      ...state.stats,
+      digitalRoundsCompleted: (state.stats.digitalRoundsCompleted ?? 0) + 1,
+      digitalFirstTryCorrect: (state.stats.digitalFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      digitalHintCount: (state.stats.digitalHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushDigitalMove() {
+    const play = state.digital
+    if (!play?.moving) {
+      clearDigitalTimer()
+      return
+    }
+    clearDigitalTimer()
+    if (play.outcome === 'correct' || play.motion === 'beep') {
+      const next = arriveDigitalNext(play)
+      if (next === 'done') finishDigital()
+      else persistAll()
+      return
+    }
+    restoreDigital(play)
+    persistAll()
+  }
+
+  function startDigital() {
+    clearDigitalTimer()
+    state.digital = createDigitalPlay(makeDigitalRound(rng))
+    state.digitalSticker = ''
+    cancelSpeech()
+    state.view = 'digital'
+    persistAll()
+  }
+
   function finishShop() {
     const play = state.shop
     if (!play || !play.settled || play.accounted) return
@@ -962,6 +1026,7 @@ export function createAppSession(
     state.squirrel = loaded.data.play.squirrel ?? null
     state.tenbox = loaded.data.play.tenbox ?? null
     state.clock = loaded.data.play.clock ?? null
+    state.digital = loaded.data.play.digital ?? null
     state.shop = loaded.data.play.shop ?? null
     state.grid = loaded.data.play.grid ?? null
     state.seesawSticker = loaded.data.play.seesawSticker ?? ''
@@ -972,6 +1037,7 @@ export function createAppSession(
     state.squirrelSticker = loaded.data.play.squirrelSticker ?? ''
     state.tenboxSticker = loaded.data.play.tenboxSticker ?? ''
     state.clockSticker = loaded.data.play.clockSticker ?? ''
+    state.digitalSticker = loaded.data.play.digitalSticker ?? ''
     state.shopSticker = loaded.data.play.shopSticker ?? ''
     state.gridSticker = loaded.data.play.gridSticker ?? ''
     state.view = loaded.data.play.view
@@ -987,6 +1053,7 @@ export function createAppSession(
   if (state.squirrel?.settled && !state.squirrel.accounted) finishSquirrel()
   if (state.tenbox?.settled && !state.tenbox.accounted) finishTenbox()
   if (state.clock?.settled && !state.clock.accounted) finishClock()
+  if (state.digital?.settled && !state.digital.accounted) finishDigital()
   if (state.shop?.settled && !state.shop.accounted) finishShop()
   if (state.grid?.settled && !state.grid.accounted) finishGrid()
 
@@ -1081,6 +1148,7 @@ export function createAppSession(
     flushSquirrelMove()
     flushTenboxMove()
     flushClockMove()
+    flushDigitalMove()
     flushShopMove()
     flushGridMove()
   }
@@ -1134,6 +1202,8 @@ export function createAppSession(
         openedView === 'trainComplete' ||
         openedView === 'clock' ||
         openedView === 'clockComplete' ||
+        openedView === 'digital' ||
+        openedView === 'digitalComplete' ||
         openedView === 'shop' ||
         openedView === 'shopComplete' ||
         openedView === 'grid' ||
@@ -1183,6 +1253,8 @@ export function createAppSession(
       openedView === 'tenboxComplete' ||
       openedView === 'clock' ||
       openedView === 'clockComplete' ||
+      openedView === 'digital' ||
+      openedView === 'digitalComplete' ||
       openedView === 'shop' ||
       openedView === 'shopComplete' ||
       openedView === 'grid' ||
@@ -1363,6 +1435,22 @@ export function createAppSession(
     persistAll()
   }
 
+  function openDigital() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.digital?.settled) {
+      state.view = 'digitalComplete'
+      persistAll()
+      return
+    }
+    if (!state.digital) {
+      startDigital()
+      return
+    }
+    state.view = 'digital'
+    persistAll()
+  }
+
   function openShop() {
     state.albumOpen = false
     flushAllMoves()
@@ -1405,6 +1493,7 @@ export function createAppSession(
     else if (kind === 'squirrel') openSquirrel()
     else if (kind === 'tenbox') openTenbox()
     else if (kind === 'clock') openClock()
+    else if (kind === 'digital') openDigital()
     else if (kind === 'shop') openShop()
     else if (kind === 'grid') openGrid()
     else openFrog()
@@ -1444,6 +1533,12 @@ export function createAppSession(
     if (state.view !== 'clockComplete') return
     state.albumOpen = false
     startClock()
+  }
+
+  function anotherDigital() {
+    if (state.view !== 'digitalComplete') return
+    state.albumOpen = false
+    startDigital()
   }
 
   function anotherShop() {
@@ -1494,6 +1589,7 @@ export function createAppSession(
     clearSquirrelTimer()
     clearTenboxTimer()
     clearClockTimer()
+    clearDigitalTimer()
     clearShopTimer()
     clearGridTimer()
     state.writable = true
@@ -1511,6 +1607,7 @@ export function createAppSession(
     state.squirrelSticker = ''
     state.tenboxSticker = ''
     state.clockSticker = ''
+    state.digitalSticker = ''
     state.shopSticker = ''
     state.gridSticker = ''
     state.stickerEmoji = STICKERS[0]
@@ -1522,6 +1619,7 @@ export function createAppSession(
     state.squirrel = null
     state.tenbox = null
     state.clock = null
+    state.digital = null
     state.shop = null
     state.grid = null
     cancelSpeech()
@@ -2090,6 +2188,55 @@ export function createAppSession(
     })
   }
 
+  function withDigital(action: (play: DigitalPlay) => void) {
+    const play = state.digital
+    if (!play || state.view !== 'digital' || play.settled) return
+    action(play)
+  }
+
+  function queueDigital(ms: number, fn: () => void) {
+    clearDigitalTimer()
+    digitalTimer = delay(() => {
+      digitalTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function digitalToggleHint() {
+    withDigital((play) => {
+      if (toggleDigitalHint(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function digitalChoose(key: string) {
+    withDigital((play) => {
+      const result = chooseDigitalTime(play, key)
+      if (result === 'locked' || result === 'invalid') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueDigital(DIGITAL_BEEP_MS, () => {
+          const current = state.digital
+          if (!current?.moving) return
+          const next = arriveDigitalNext(current)
+          if (next === 'done') finishDigital()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueDigital(DIGITAL_SHAKE_MS, () => {
+        const current = state.digital
+        if (!current?.moving) return
+        restoreDigital(current)
+        persistAll()
+      })
+    })
+  }
+
   function withShop(action: (play: ShopPlay) => void) {
     const play = state.shop
     if (!play || state.view !== 'shop' || play.settled) return
@@ -2268,6 +2415,7 @@ export function createAppSession(
       tenboxTapDelete,
       tenboxTapConfirm,
       clockChoose,
+      digitalChoose,
       shopAddCoin,
       shopUndoCoin,
       shopConfirm,
@@ -2283,6 +2431,7 @@ export function createAppSession(
       anotherSquirrel,
       anotherTenbox,
       anotherClock,
+      anotherDigital,
       anotherShop,
       anotherGrid,
     })
@@ -2297,6 +2446,7 @@ export function createAppSession(
     clearSquirrelTimer()
     clearTenboxTimer()
     clearClockTimer()
+    clearDigitalTimer()
     clearShopTimer()
     clearGridTimer()
     cancelSpeech()
@@ -2362,6 +2512,11 @@ export function createAppSession(
     clockChoose,
     clockToggleHint,
     flushClockMove,
+    openDigital,
+    anotherDigital,
+    digitalChoose,
+    digitalToggleHint,
+    flushDigitalMove,
     openShop,
     anotherShop,
     shopAddCoin,

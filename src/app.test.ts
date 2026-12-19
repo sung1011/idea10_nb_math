@@ -48,6 +48,7 @@ function selectPlay(
     | 'squirrel'
     | 'tenbox'
     | 'clock'
+    | 'digital'
     | 'shop'
     | 'grid',
 ) {
@@ -267,6 +268,7 @@ describe('界面响应', () => {
       'squirrel',
       'tenbox',
       'clock',
+      'digital',
       'shop',
       'grid',
     ])
@@ -280,6 +282,7 @@ describe('界面响应', () => {
       '🐿️ 小松鼠',
       '📦 凑十箱',
       '🕰️ 小闹钟',
+      '⏱️ 电子表',
       '🛒 小卖部',
       '🧩 百数表',
     ])
@@ -345,6 +348,11 @@ describe('界面响应', () => {
     expect(playSwitch(el).value).toBe('clock')
     expect(el.querySelector('[data-clock]')).toBeTruthy()
     expect(el.querySelectorAll('[data-clock-choice]')).toHaveLength(4)
+    selectPlay(el, 'digital')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('digital')
+    expect(el.querySelector('[data-digital]')).toBeTruthy()
+    expect(el.querySelectorAll('[data-digital-choice]')).toHaveLength(4)
     selectPlay(el, 'shop')
     await nextTick()
     expect(playSwitch(el).value).toBe('shop')

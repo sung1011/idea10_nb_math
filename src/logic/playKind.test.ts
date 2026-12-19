@@ -21,6 +21,8 @@ describe('玩法种类', () => {
     expect(playKindOf('tenboxComplete')).toBe('tenbox')
     expect(playKindOf('clock')).toBe('clock')
     expect(playKindOf('clockComplete')).toBe('clock')
+    expect(playKindOf('digital')).toBe('digital')
+    expect(playKindOf('digitalComplete')).toBe('digital')
     expect(playKindOf('shop')).toBe('shop')
     expect(playKindOf('shopComplete')).toBe('shop')
     expect(playKindOf('grid')).toBe('grid')
@@ -29,7 +31,7 @@ describe('玩法种类', () => {
     expect(playKindOf('settings')).toBeNull()
   })
 
-  it('下拉十一项不含坐车', () => {
+  it('下拉十二项含电子表且紧跟小闹钟后', () => {
     expect(PLAY_OPTIONS.map((item) => item.id)).toEqual([
       'practice',
       'seesaw',
@@ -40,6 +42,7 @@ describe('玩法种类', () => {
       'squirrel',
       'tenbox',
       'clock',
+      'digital',
       'shop',
       'grid',
     ])
@@ -53,12 +56,14 @@ describe('玩法种类', () => {
       '🐿️ 小松鼠',
       '📦 凑十箱',
       '🕰️ 小闹钟',
+      '⏱️ 电子表',
       '🛒 小卖部',
       '🧩 百数表',
     ])
     expect(isPlayKind('practice')).toBe(true)
     expect(isPlayKind('tenbox')).toBe(true)
     expect(isPlayKind('clock')).toBe(true)
+    expect(isPlayKind('digital')).toBe(true)
     expect(isPlayKind('shop')).toBe(true)
     expect(isPlayKind('grid')).toBe(true)
     expect(isPlayKind('bus')).toBe(false)

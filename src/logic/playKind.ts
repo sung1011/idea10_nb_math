@@ -8,6 +8,7 @@ export type PlayKind =
   | 'squirrel'
   | 'tenbox'
   | 'clock'
+  | 'digital'
   | 'shop'
   | 'grid'
 
@@ -21,6 +22,7 @@ export const PLAY_OPTIONS: { id: PlayKind; label: string }[] = [
   { id: 'squirrel', label: '🐿️ 小松鼠' },
   { id: 'tenbox', label: '📦 凑十箱' },
   { id: 'clock', label: '🕰️ 小闹钟' },
+  { id: 'digital', label: '⏱️ 电子表' },
   { id: 'shop', label: '🛒 小卖部' },
   { id: 'grid', label: '🧩 百数表' },
 ]
@@ -35,6 +37,7 @@ export function playKindOf(view: string): PlayKind | null {
   if (view === 'squirrel' || view === 'squirrelComplete') return 'squirrel'
   if (view === 'tenbox' || view === 'tenboxComplete') return 'tenbox'
   if (view === 'clock' || view === 'clockComplete') return 'clock'
+  if (view === 'digital' || view === 'digitalComplete') return 'digital'
   if (view === 'shop' || view === 'shopComplete') return 'shop'
   if (view === 'grid' || view === 'gridComplete') return 'grid'
   return null
@@ -51,6 +54,7 @@ export function isPlayKind(value: string): value is PlayKind {
     value === 'squirrel' ||
     value === 'tenbox' ||
     value === 'clock' ||
+    value === 'digital' ||
     value === 'shop' ||
     value === 'grid'
   )

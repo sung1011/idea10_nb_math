@@ -1,6 +1,8 @@
 import { currentClockProblem } from '../logic/clockMove'
 import { clockKey } from '../logic/clockProblem'
 import type { CrocSign } from '../logic/crocProblem'
+import { currentDigitalProblem } from '../logic/digitalMove'
+import { digitalKey } from '../logic/digitalProblem'
 import { frogStart } from '../logic/frogProblem'
 import type { ShopCoin } from '../logic/shopProblem'
 import { currentTrainProblem } from '../logic/trainMove'
@@ -31,6 +33,7 @@ export type SessionKeyActions = {
   tenboxTapDelete(): void
   tenboxTapConfirm(): void
   clockChoose(key: string): void
+  digitalChoose(key: string): void
   shopAddCoin(coin: ShopCoin): void
   shopUndoCoin(): void
   shopConfirm(): void
@@ -46,6 +49,7 @@ export type SessionKeyActions = {
   anotherSquirrel(): void
   anotherTenbox(): void
   anotherClock(): void
+  anotherDigital(): void
   anotherShop(): void
   anotherGrid(): void
 }
@@ -136,6 +140,13 @@ export function dispatchSessionKeydown(
     }
     return
   }
+  if (state.view === 'digitalComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherDigital()
+    }
+    return
+  }
   if (state.view === 'shopComplete') {
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -176,6 +187,18 @@ export function dispatchSessionKeydown(
       if (choice) {
         event.preventDefault()
         actions.clockChoose(clockKey(choice))
+      }
+    }
+    return
+  }
+
+  if (state.view === 'digital' && state.digital) {
+    if (event.key >= '1' && event.key <= '4') {
+      const idx = Number(event.key) - 1
+      const choice = currentDigitalProblem(state.digital).choices[idx]
+      if (choice) {
+        event.preventDefault()
+        actions.digitalChoose(digitalKey(choice))
       }
     }
     return

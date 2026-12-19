@@ -2,6 +2,7 @@ import { bowlForDisk, createBowlPlay, hasBowlProgress, type BowlPlay } from '../
 import { clockForDisk, hasClockProgress, type ClockPlay } from '../logic/clockMove'
 import { createCrocPlay, crocForDisk, hasCrocProgress, type CrocPlay } from '../logic/crocMove'
 import { makeCrocRound } from '../logic/crocProblem'
+import { digitalForDisk, hasDigitalProgress, type DigitalPlay } from '../logic/digitalMove'
 import { frogForDisk, hasFrogProgress, type FrogPlay } from '../logic/frogMove'
 import { gridForDisk, hasGridProgress, type GridPlay } from '../logic/gridMove'
 import { makeNoZeroRound, normalizeRange, ROUND_SIZE, type Mode, type Problem } from '../logic/makeProblem'
@@ -51,6 +52,8 @@ export type View =
   | 'tenboxComplete'
   | 'clock'
   | 'clockComplete'
+  | 'digital'
+  | 'digitalComplete'
   | 'shop'
   | 'shopComplete'
   | 'grid'
@@ -87,6 +90,7 @@ export type AppState = {
   squirrelSticker: StickerId | ''
   tenboxSticker: StickerId | ''
   clockSticker: StickerId | ''
+  digitalSticker: StickerId | ''
   shopSticker: StickerId | ''
   gridSticker: StickerId | ''
   stickerBag: StickerBag
@@ -98,6 +102,7 @@ export type AppState = {
   squirrel: SquirrelPlay | null
   tenbox: TenboxPlay | null
   clock: ClockPlay | null
+  digital: DigitalPlay | null
   shop: ShopPlay | null
   grid: GridPlay | null
 }
@@ -125,6 +130,7 @@ export function hasBusyProgress(state: AppState): boolean {
     hasSquirrelProgress(state.squirrel) ||
     hasTenboxProgress(state.tenbox) ||
     hasClockProgress(state.clock) ||
+    hasDigitalProgress(state.digital) ||
     hasShopProgress(state.shop) ||
     hasGridProgress(state.grid)
   )
@@ -150,6 +156,7 @@ export function totalCompletedRounds(stats: SaveData): number {
     (stats.squirrelRoundsCompleted ?? 0) +
     (stats.tenboxRoundsCompleted ?? 0) +
     (stats.clockRoundsCompleted ?? 0) +
+    (stats.digitalRoundsCompleted ?? 0) +
     (stats.shopRoundsCompleted ?? 0) +
     (stats.gridRoundsCompleted ?? 0)
   )
@@ -171,6 +178,9 @@ export function statsOnly(data: SaveData): SaveData {
   const clockRounds = data.clockRoundsCompleted ?? 0
   const clockFirst = data.clockFirstTryCorrect ?? 0
   const clockHints = data.clockHintCount ?? 0
+  const digitalRounds = data.digitalRoundsCompleted ?? 0
+  const digitalFirst = data.digitalFirstTryCorrect ?? 0
+  const digitalHints = data.digitalHintCount ?? 0
   const shopRounds = data.shopRoundsCompleted ?? 0
   const shopFirst = data.shopFirstTryCorrect ?? 0
   const shopHints = data.shopHintCount ?? 0
@@ -213,6 +223,9 @@ export function statsOnly(data: SaveData): SaveData {
     ...(clockRounds > 0 ? { clockRoundsCompleted: clockRounds } : {}),
     ...(clockFirst > 0 ? { clockFirstTryCorrect: clockFirst } : {}),
     ...(clockHints > 0 ? { clockHintCount: clockHints } : {}),
+    ...(digitalRounds > 0 ? { digitalRoundsCompleted: digitalRounds } : {}),
+    ...(digitalFirst > 0 ? { digitalFirstTryCorrect: digitalFirst } : {}),
+    ...(digitalHints > 0 ? { digitalHintCount: digitalHints } : {}),
     ...(shopRounds > 0 ? { shopRoundsCompleted: shopRounds } : {}),
     ...(shopFirst > 0 ? { shopFirstTryCorrect: shopFirst } : {}),
     ...(shopHints > 0 ? { shopHintCount: shopHints } : {}),
@@ -305,6 +318,7 @@ export function buildPlaySnapshot(
       ? tenboxForDisk(state.tenbox)
       : null
   const clock = state.clock ? clockForDisk(state.clock) : null
+  const digital = state.digital ? digitalForDisk(state.digital) : null
   const shop = state.shop ? shopForDisk(state.shop) : null
   const grid = state.grid ? gridForDisk(state.grid) : null
   return {
@@ -318,6 +332,7 @@ export function buildPlaySnapshot(
     ...(squirrel ? { squirrel } : {}),
     ...(tenbox ? { tenbox } : {}),
     ...(clock ? { clock } : {}),
+    ...(digital ? { digital } : {}),
     ...(shop ? { shop } : {}),
     ...(grid ? { grid } : {}),
     ...(isStickerId(state.seesawSticker) ? { seesawSticker: state.seesawSticker } : {}),
@@ -328,6 +343,7 @@ export function buildPlaySnapshot(
     ...(isStickerId(state.squirrelSticker) ? { squirrelSticker: state.squirrelSticker } : {}),
     ...(isStickerId(state.tenboxSticker) ? { tenboxSticker: state.tenboxSticker } : {}),
     ...(isStickerId(state.clockSticker) ? { clockSticker: state.clockSticker } : {}),
+    ...(isStickerId(state.digitalSticker) ? { digitalSticker: state.digitalSticker } : {}),
     ...(isStickerId(state.shopSticker) ? { shopSticker: state.shopSticker } : {}),
     ...(isStickerId(state.gridSticker) ? { gridSticker: state.gridSticker } : {}),
   }

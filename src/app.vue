@@ -16,6 +16,7 @@ import clockView from './views/clockView.vue'
 import completeView from './views/completeView.vue'
 import crocCompleteView from './views/crocCompleteView.vue'
 import crocView from './views/crocView.vue'
+import digitalView from './views/digitalView.vue'
 import frogCompleteView from './views/frogCompleteView.vue'
 import frogView from './views/frogView.vue'
 import gridView from './views/gridView.vue'
@@ -55,6 +56,7 @@ const crocStickerId = computed(() => displayStickerId(state.crocSticker, true))
 const squirrelStickerId = computed(() => displayStickerId(state.squirrelSticker, true))
 const tenboxStickerId = computed(() => displayStickerId(state.tenboxSticker, true))
 const clockStickerId = computed(() => displayStickerId(state.clockSticker, true))
+const digitalStickerId = computed(() => displayStickerId(state.digitalSticker, true))
 const shopStickerId = computed(() => displayStickerId(state.shopSticker, true))
 const gridStickerId = computed(() => displayStickerId(state.gridSticker, true))
 const unlockedList = computed(() =>
@@ -72,6 +74,7 @@ const unlockedList = computed(() =>
       state.squirrelSticker || undefined,
       state.tenboxSticker || undefined,
       state.clockSticker || undefined,
+      state.digitalSticker || undefined,
       state.shopSticker || undefined,
       state.gridSticker || undefined,
     ],
@@ -316,6 +319,21 @@ onUnmounted(() => {
       :sticker-id="clockStickerId"
       :unlocked-count="unlockedList.length"
       @again="session.anotherClock"
+      @album="session.openAlbum"
+    />
+
+    <digital-view
+      v-else-if="state.view === 'digital' && state.digital"
+      :play="state.digital"
+      @choose="session.digitalChoose"
+      @hint="session.digitalToggleHint"
+    />
+
+    <round-complete
+      v-else-if="state.view === 'digitalComplete'"
+      :sticker-id="digitalStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherDigital"
       @album="session.openAlbum"
     />
 

@@ -34,6 +34,7 @@ describe('玩法下拉', () => {
       'squirrel',
       'tenbox',
       'clock',
+      'digital',
       'shop',
       'grid',
     ])
@@ -47,6 +48,7 @@ describe('玩法下拉', () => {
       '🐿️ 小松鼠',
       '📦 凑十箱',
       '🕰️ 小闹钟',
+      '⏱️ 电子表',
       '🛒 小卖部',
       '🧩 百数表',
     ])
@@ -63,6 +65,7 @@ describe('玩法下拉', () => {
       ['squirrel', '🐿️ 小松鼠'],
       ['tenbox', '📦 凑十箱'],
       ['clock', '🕰️ 小闹钟'],
+      ['digital', '⏱️ 电子表'],
       ['shop', '🛒 小卖部'],
       ['grid', '🧩 百数表'],
     ] as const) {

@@ -3,6 +3,8 @@ import { clockForDisk, type ClockMotion, type ClockPlay } from '../logic/clockMo
 import { isClockProblem, type ClockProblem } from '../logic/clockProblem'
 import { crocForDisk, isCrocSign, type CrocMotion, type CrocPlay } from '../logic/crocMove'
 import { isCrocProblem, type CrocProblem } from '../logic/crocProblem'
+import { digitalForDisk, type DigitalMotion, type DigitalPlay } from '../logic/digitalMove'
+import { isDigitalProblem, type DigitalProblem } from '../logic/digitalProblem'
 import { frogForDisk, type FrogPlay } from '../logic/frogMove'
 import { isFrogProblem } from '../logic/frogProblem'
 import { gridForDisk, type GridMotion, type GridPlay } from '../logic/gridMove'
@@ -41,6 +43,8 @@ export type GameView =
   | 'tenboxComplete'
   | 'clock'
   | 'clockComplete'
+  | 'digital'
+  | 'digitalComplete'
   | 'shop'
   | 'shopComplete'
   | 'grid'
@@ -73,6 +77,7 @@ export type PlaySnapshot = {
   squirrel?: SquirrelPlay | null
   tenbox?: TenboxPlay | null
   clock?: ClockPlay | null
+  digital?: DigitalPlay | null
   shop?: ShopPlay | null
   grid?: GridPlay | null
   seesawSticker?: StickerId
@@ -83,6 +88,7 @@ export type PlaySnapshot = {
   squirrelSticker?: StickerId
   tenboxSticker?: StickerId
   clockSticker?: StickerId
+  digitalSticker?: StickerId
   shopSticker?: StickerId
   gridSticker?: StickerId
 }
@@ -125,6 +131,8 @@ function isGameView(value: unknown): value is GameView {
     value === 'tenboxComplete' ||
     value === 'clock' ||
     value === 'clockComplete' ||
+    value === 'digital' ||
+    value === 'digitalComplete' ||
     value === 'shop' ||
     value === 'shopComplete' ||
     value === 'grid' ||
@@ -620,6 +628,52 @@ function parseClock(raw: unknown): ClockPlay | null {
   })
 }
 
+function parseDigitalMotion(value: unknown): DigitalMotion {
+  if (value === 'idle' || value === 'beep' || value === 'shake') return value
+  return 'idle'
+}
+
+function parseDigital(raw: unknown): DigitalPlay | null {
+  if (raw == null || !isRecord(raw)) return null
+  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+  const problems: DigitalProblem[] = []
+  for (const item of raw.problems) {
+    if (!isDigitalProblem(item)) return null
+    problems.push({
+      target: { ...item.target },
+      choices: item.choices.map((c) => ({ ...c })),
+    })
+  }
+  const settled = raw.settled === true
+  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
+  if (index == null) return null
+  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
+  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
+  if (!wrongOnce || !hintOnce) return null
+  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
+  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
+  if (firstTryThisRound == null || hintThisRound == null) return null
+  if (raw.accounted !== true && raw.accounted !== false) return null
+  if (raw.locked !== true && raw.locked !== false) return null
+  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
+  return digitalForDisk({
+    problems,
+    index,
+    pickedKey: typeof raw.pickedKey === 'string' ? raw.pickedKey : '',
+    showHint: raw.showHint === true,
+    motion: parseDigitalMotion(raw.motion),
+    outcome: raw.outcome,
+    moving: raw.moving === true,
+    settled,
+    accounted: raw.accounted,
+    locked: raw.locked,
+    wrongOnce,
+    hintOnce,
+    firstTryThisRound,
+    hintThisRound,
+  })
+}
+
 function parseShopMotion(value: unknown): ShopMotion {
   if (value === 'idle' || value === 'cheer' || value === 'short' || value === 'over') return value
   return 'idle'
@@ -752,6 +806,10 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw.clock != null) {
     clock = parseClock(raw.clock)
   }
+  let digital: DigitalPlay | null = null
+  if (raw.digital != null) {
+    digital = parseDigital(raw.digital)
+  }
   let shop: ShopPlay | null = null
   if (raw.shop != null) {
     shop = parseShop(raw.shop)
@@ -785,6 +843,9 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if ((view === 'clock' || view === 'clockComplete') && !clock) {
     view = practice.settled ? 'complete' : 'practice'
   }
+  if ((view === 'digital' || view === 'digitalComplete') && !digital) {
+    view = practice.settled ? 'complete' : 'practice'
+  }
   if ((view === 'shop' || view === 'shopComplete') && !shop) {
     view = practice.settled ? 'complete' : 'practice'
   }
@@ -808,6 +869,8 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (view === 'tenbox' && tenbox?.settled) view = 'tenboxComplete'
   if (view === 'clockComplete' && clock && !clock.settled) view = 'clock'
   if (view === 'clock' && clock?.settled) view = 'clockComplete'
+  if (view === 'digitalComplete' && digital && !digital.settled) view = 'digital'
+  if (view === 'digital' && digital?.settled) view = 'digitalComplete'
   if (view === 'shopComplete' && shop && !shop.settled) view = 'shop'
   if (view === 'shop' && shop?.settled) view = 'shopComplete'
   if (view === 'gridComplete' && grid && !grid.settled) view = 'grid'
@@ -820,6 +883,7 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   const squirrelSticker = isStickerId(raw.squirrelSticker) ? raw.squirrelSticker : undefined
   const tenboxSticker = isStickerId(raw.tenboxSticker) ? raw.tenboxSticker : undefined
   const clockSticker = isStickerId(raw.clockSticker) ? raw.clockSticker : undefined
+  const digitalSticker = isStickerId(raw.digitalSticker) ? raw.digitalSticker : undefined
   const shopSticker = isStickerId(raw.shopSticker) ? raw.shopSticker : undefined
   const gridSticker = isStickerId(raw.gridSticker) ? raw.gridSticker : undefined
   return {
@@ -833,6 +897,7 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
     ...(squirrel ? { squirrel } : {}),
     ...(tenbox ? { tenbox } : {}),
     ...(clock ? { clock } : {}),
+    ...(digital ? { digital } : {}),
     ...(shop ? { shop } : {}),
     ...(grid ? { grid } : {}),
     ...(seesawSticker ? { seesawSticker } : {}),
@@ -843,6 +908,7 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
     ...(squirrelSticker ? { squirrelSticker } : {}),
     ...(tenboxSticker ? { tenboxSticker } : {}),
     ...(clockSticker ? { clockSticker } : {}),
+    ...(digitalSticker ? { digitalSticker } : {}),
     ...(shopSticker ? { shopSticker } : {}),
     ...(gridSticker ? { gridSticker } : {}),
   }
@@ -906,6 +972,8 @@ export function gameViewFrom(
     source === 'tenboxComplete' ||
     source === 'clock' ||
     source === 'clockComplete' ||
+    source === 'digital' ||
+    source === 'digitalComplete' ||
     source === 'shop' ||
     source === 'shopComplete' ||
     source === 'grid' ||

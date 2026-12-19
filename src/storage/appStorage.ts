@@ -47,6 +47,9 @@ export type SaveData = {
   clockRoundsCompleted?: number
   clockFirstTryCorrect?: number
   clockHintCount?: number
+  digitalRoundsCompleted?: number
+  digitalFirstTryCorrect?: number
+  digitalHintCount?: number
   shopRoundsCompleted?: number
   shopFirstTryCorrect?: number
   shopHintCount?: number
@@ -168,6 +171,11 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
   const clockFirstTryCorrect =
     rec.clockFirstTryCorrect == null ? 0 : nonNegInt(rec.clockFirstTryCorrect)
   const clockHintCount = rec.clockHintCount == null ? 0 : nonNegInt(rec.clockHintCount)
+  const digitalRoundsCompleted =
+    rec.digitalRoundsCompleted == null ? 0 : nonNegInt(rec.digitalRoundsCompleted)
+  const digitalFirstTryCorrect =
+    rec.digitalFirstTryCorrect == null ? 0 : nonNegInt(rec.digitalFirstTryCorrect)
+  const digitalHintCount = rec.digitalHintCount == null ? 0 : nonNegInt(rec.digitalHintCount)
   const shopRoundsCompleted =
     rec.shopRoundsCompleted == null ? 0 : nonNegInt(rec.shopRoundsCompleted)
   const shopFirstTryCorrect =
@@ -210,6 +218,9 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     clockRoundsCompleted == null ||
     clockFirstTryCorrect == null ||
     clockHintCount == null ||
+    digitalRoundsCompleted == null ||
+    digitalFirstTryCorrect == null ||
+    digitalHintCount == null ||
     shopRoundsCompleted == null ||
     shopFirstTryCorrect == null ||
     shopHintCount == null ||
@@ -254,6 +265,9 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     ...(clockRoundsCompleted > 0 ? { clockRoundsCompleted } : {}),
     ...(clockFirstTryCorrect > 0 ? { clockFirstTryCorrect } : {}),
     ...(clockHintCount > 0 ? { clockHintCount } : {}),
+    ...(digitalRoundsCompleted > 0 ? { digitalRoundsCompleted } : {}),
+    ...(digitalFirstTryCorrect > 0 ? { digitalFirstTryCorrect } : {}),
+    ...(digitalHintCount > 0 ? { digitalHintCount } : {}),
     ...(shopRoundsCompleted > 0 ? { shopRoundsCompleted } : {}),
     ...(shopFirstTryCorrect > 0 ? { shopFirstTryCorrect } : {}),
     ...(shopHintCount > 0 ? { shopHintCount } : {}),

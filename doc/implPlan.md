@@ -6,17 +6,18 @@
 
 - `src/logic/makeProblem.ts` 出题：`RANGE_MAX=10` 仍是跷跷板/盖碗等图形玩法固定上限；`DEFAULT_RANGE=10`、`RANGE_LIMIT=999`；`normalizeRange` 把空/0/非正回 10，小数取最近正整数，超过 999 按 999。`N > 30` 时走 $O(\text{count})$ 拒绝采样避免百万级候选枚举；`updateMissedKeys` 维护最近答错算式并在新轮温和混入最多 2 道。加法 `a+b≤N`，减法被减数 `a≤N` 且 `a≥b`。一轮 10 题不重复，混合必含加减，含 0 题每轮最多 1 道（只约束普通算式）。跷跷板/小老鼠新局走 `makeNoZeroRound`（a、b、得数都不为 0）
 - `src/storage/appStorage.ts` 键 `idea10Nb.v1`，内部 version 5：统计+对局同一 JSON；读 v1/v2/v3/v4 升到 5 并保留已有对局，缺青蛙统计当 0，缺青蛙对局当空；保留历史 `busTripsCompleted` 等只读兼容字段以维持旧版贴纸总数不丢失。可选 `unlockedStickers`、`missedKeys`、`soundEnabled`（默认省略保持向后兼容）；可选 `rangeMax`，缺字段按 10
-- `src/storage/playSnapshot.ts` 校验并规范化可恢复对局（含 `seesaw`/`bowl`/`frog`/`train`/`croc`/`squirrel`/`tenbox`/`clock`/`shop`/`grid`）；旧存档若 `view` 为 `bus` / `busComplete` 自动降级回 `practice` / `complete`；非法贴纸 ID 忽略，只降级奖励
+- `src/storage/playSnapshot.ts` 校验并规范化可恢复对局（含 `seesaw`/`bowl`/`frog`/`train`/`croc`/`squirrel`/`tenbox`/`clock`/`digital`/`shop`/`grid`）；旧存档若 `view` 为 `bus` / `busComplete` 自动降级回 `practice` / `complete`；非法贴纸 ID 忽略，只降级奖励
 - `src/logic/stickerPool.ts` & `src/components/stickerAlbum.vue`：25 个 ID 洗牌袋，发完才重洗；`resolveUnlockedStickers` 支持从现有贴纸袋回推历史已得贴纸并在 5×5 `stickerAlbum` 弹窗展示；`public/stickers/sticker-*.svg` 独立资源
 - `src/logic/speakTask.ts` & `src/logic/soundEffects.ts`：预监听 `voiceschanged` 缓存中文语音包；`createSoundPlayer` 基于 `AudioContext` 零体积合成按键、跳跃、过关木琴音，受 `soundEnabled` 控制
 - `src/logic/appVersion.ts` / `src/composables/useAppVersions.ts` 用构建常量 `__APP_VERSION__` 和远端 `versions.json` 比较，前台 60 秒轮询并在 `visibilitychange` 后台挂起时自动暂停
-- `src/session/appSession.ts`、`src/session/sessionSnapshot.ts`、`src/session/sessionKeyboard.ts` 模块化管理 11 套玩法与设置状态机和全玩法物理键盘闭环；各图形玩法完成页复用 `src/components/roundComplete.vue`；青蛙逐格跳跃期间仅在起跳与落定写盘，避免动画中途高频同步写 `localStorage`
-- `src/logic/playKind.ts` / `src/components/playSwitch.vue`：左上原生 select，共 11 项「➕ 算式 / ⚖️ 跷跷板 / 🐭 小老鼠 / 🐸 青蛙 / 🚂 小火车 / 🐊 小鳄鱼 / 🐿️ 小松鼠 / 📦 凑十箱 / 🕰️ 小闹钟 / 🛒 小卖部 / 🧩 百数表」；设置页无下拉，仍显示静态「设置」
+- `src/session/appSession.ts`、`src/session/sessionSnapshot.ts`、`src/session/sessionKeyboard.ts` 模块化管理 12 套玩法与设置状态机和全玩法物理键盘闭环；各图形玩法完成页复用 `src/components/roundComplete.vue`；青蛙逐格跳跃期间仅在起跳与落定写盘，避免动画中途高频同步写 `localStorage`
+- `src/logic/playKind.ts` / `src/components/playSwitch.vue`：左上原生 select，共 12 项「➕ 算式 / ⚖️ 跷跷板 / 🐭 小老鼠 / 🐸 青蛙 / 🚂 小火车 / 🐊 小鳄鱼 / 🐿️ 小松鼠 / 📦 凑十箱 / 🕰️ 小闹钟 / ⏱️ 电子表 / 🛒 小卖部 / 🧩 百数表」；设置页无下拉，仍显示静态「设置」
 - `src/logic/trainProblem.ts` / `trainMove.ts` / `trainStage.vue` / `trainView.vue`：每局 10 题双车厢凑数（半数 target=10 凑十），5 节备选车厢必含至少一组解且支持多解判定；铁轨枕木刻度配小红旗在确认时零文字展示恰好/差一截（`short`）/超出一截（`over`）
 - `src/logic/crocProblem.ts` / `crocMove.ts` / `crocStage.vue` / `crocView.vue`：每局 10 题比大小（遵循 `add`/`sub`/`mix` 模式，覆盖 `>`/`=`/`<`），三键直选后小鳄鱼张嘴朝向并同时升起左右等高单位积木塔直观对比高低
 - `src/logic/squirrelProblem.ts` / `squirrelMove.ts` / `squirrelStage.vue` / `squirrelView.vue`：每局 10 题树洞两步存松果（`add` 连加、`sub` 连减、`mix` 加减混合为主搭配连加连减，保证 `start`、`mid`、`answer` 均在 `1..10`）；单数字直替 + `1`→`0`=`10` 输入；`toggleSquirrelHint` 只展示第一步中间得数 `mid` 记忆脚印而不开门，确认答对打开拱形树洞木门展示 2×5 十格阵松果，`squirrelForDisk` 落盘归一化动画态
 - `src/logic/tenboxProblem.ts` / `tenboxMove.ts` / `tenboxStage.vue` / `tenboxView.vue`：每局 10 题 20 以内进退位（凑十装箱 + 破十拆箱），支持双位顺手输入与十格箱拆解演示
 - `src/logic/clockProblem.ts` / `clockMove.ts` / `clockStage.vue` / `clockView.vue`：每局 10 题整点与半点模拟钟面认读（4 选 1 卡片 + 红绿指针提示）
+- `src/logic/digitalProblem.ts` / `digitalMove.ts` / `digitalStage.vue` / `digitalView.vue`：每局 10 题电子表认读（3 整点 + 3 半点 + 2 前导零分 + 2 一刻/三刻/整十分，4 选 1 卡片配迷你表盘与时分双色提示）
 - `src/logic/shopProblem.ts` / `shopMove.ts` / `shopStage.vue` / `shopView.vue`：每局 10 题森林小卖部（5 道硬币付钱 + 5 道收钱找零），`+1 / +5 / +10` 元硬币托盘交互与少了/多了分级反馈
 - `src/logic/gridProblem.ts` / `gridMove.ts` / `gridStage.vue` / `gridView.vue`：每局 10 题百数表（6 道十字挖空 + 4 道等差数列找规律），答案 1–99 双位输入与方向/步长提示
 - `src/logic/frogProblem.ts` / `frogMove.ts`：新局用 `makeFrogRound`，10 以内且 a、b、落点都不为 0，题目不重复。混合模式 10 题全程 `下一题.a = 上一题.answer`，到 10 只减、到 1 只加，能避开时不立刻用同样步数折返。只加/只减能接上就接上，落到 10 或 1（或该点已没有未用过的步）才换起点。进行中的旧局不重抽。荷叶 1–10 从左往右沿相连折线交错排开（前进向右、后退向左）。选中只记 `picked`，青蛙仍停在起点；确认后按数字一格一格跳。正确 `cheer` 1000ms 后下一题，错误溅水后回到起点并清空选择。磁盘快照把跳跃收成 idle：答对已到下一题，答错仍是本题。`prefers-reduced-motion` 不逐格跳，直接落到结果再进下一题或回起点
