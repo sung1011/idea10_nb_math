@@ -84,12 +84,39 @@ function onPointerUp() {
     @pointercancel="onPointerUp"
   >
     <svg class="water-art" viewBox="0 0 360 230" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M26 42 q22 -6 44 0 t44 0" fill="none" stroke="#d8fbf5" stroke-width="2.4" stroke-linecap="round" opacity="0.62" />
-      <path d="M224 48 q24 -6 48 0 t44 0" fill="none" stroke="#d8fbf5" stroke-width="2.4" stroke-linecap="round" opacity="0.62" />
-      <path d="M116 208 q20 -5 40 0 t40 0" fill="none" stroke="#d8fbf5" stroke-width="2.2" stroke-linecap="round" opacity="0.52" />
+      <path
+        d="M26 42 q22 -6 44 0 t44 0"
+        fill="none"
+        stroke="#d8fbf5"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        opacity="0.62"
+      />
+      <path
+        d="M224 48 q24 -6 48 0 t44 0"
+        fill="none"
+        stroke="#d8fbf5"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        opacity="0.62"
+      />
+      <path
+        d="M116 208 q20 -5 40 0 t40 0"
+        fill="none"
+        stroke="#d8fbf5"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        opacity="0.52"
+      />
     </svg>
 
-    <svg class="pond-trail" data-pond-trail viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <svg
+      class="pond-trail"
+      data-pond-trail
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       <polyline
         :points="trailPoints"
         fill="none"
@@ -211,8 +238,26 @@ function onPointerUp() {
           stroke-linejoin="round"
         />
         <circle cx="44" cy="12" r="2.2" fill="#e76f51" />
-        <ellipse cx="20" cy="63" rx="12" ry="7" transform="rotate(-14 20 63)" fill="#a6dc38" stroke="#3b2a1a" stroke-width="2.5" />
-        <ellipse cx="68" cy="63" rx="12" ry="7" transform="rotate(14 68 63)" fill="#a6dc38" stroke="#3b2a1a" stroke-width="2.5" />
+        <ellipse
+          cx="20"
+          cy="63"
+          rx="12"
+          ry="7"
+          transform="rotate(-14 20 63)"
+          fill="#a6dc38"
+          stroke="#3b2a1a"
+          stroke-width="2.5"
+        />
+        <ellipse
+          cx="68"
+          cy="63"
+          rx="12"
+          ry="7"
+          transform="rotate(14 68 63)"
+          fill="#a6dc38"
+          stroke="#3b2a1a"
+          stroke-width="2.5"
+        />
         <ellipse cx="44" cy="50" rx="24" ry="19" fill="#c2f04c" stroke="#3b2a1a" stroke-width="2.7" />
         <ellipse cx="44" cy="54" rx="15" ry="11.5" fill="#fff7bf" stroke="#3b2a1a" stroke-width="1.7" />
         <path
@@ -232,13 +277,7 @@ function onPointerUp() {
         <circle cx="64.5" cy="25.5" r="1.3" fill="#ffffff" />
         <circle cx="23" cy="44" r="4" fill="#ff6f59" opacity="0.78" />
         <circle cx="65" cy="44" r="4" fill="#ff6f59" opacity="0.78" />
-        <path
-          d="M35 42 q9 6.5 18 0"
-          fill="none"
-          stroke="#3b2a1a"
-          stroke-width="2.4"
-          stroke-linecap="round"
-        />
+        <path d="M35 42 q9 6.5 18 0" fill="none" stroke="#3b2a1a" stroke-width="2.4" stroke-linecap="round" />
         <ellipse cx="29" cy="69" rx="7" ry="4.2" fill="#d4f768" stroke="#3b2a1a" stroke-width="2.2" />
         <ellipse cx="59" cy="69" rx="7" ry="4.2" fill="#d4f768" stroke="#3b2a1a" stroke-width="2.2" />
       </svg>
@@ -351,7 +390,9 @@ function onPointerUp() {
   height: 50px;
   margin-left: 0;
   transform: translate(-50%, -122%);
-  transition: left 250ms ease, top 250ms ease;
+  transition:
+    left 250ms ease,
+    top 250ms ease;
   pointer-events: none;
   filter: drop-shadow(0 5px 6px rgba(24, 58, 42, 0.36));
 }

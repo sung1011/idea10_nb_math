@@ -125,9 +125,7 @@ function openStarts(
     if (stepsFrom(pos, op, used).length > 0) starts.push(pos)
   }
   if (starts.length === 0) return null
-  const seedStarts = seeds
-    .filter((s) => !used.has(problemKey(s)) && starts.includes(s.a))
-    .map((s) => s.a)
+  const seedStarts = seeds.filter((s) => !used.has(problemKey(s)) && starts.includes(s.a)).map((s) => s.a)
   if (seedStarts.length > 0) return seedStarts[0]!
   return shuffle(starts, rng)[0]!
 }
@@ -138,8 +136,7 @@ function chainMix(
   seeds: readonly Problem[],
   difficulty: DifficultyLevel,
 ): Problem[] {
-  let pos =
-    seeds.length > 0 ? seeds[0]!.a : PAD_MIN + Math.floor(rng() * (PAD_MAX - PAD_MIN + 1))
+  let pos = seeds.length > 0 ? seeds[0]!.a : PAD_MIN + Math.floor(rng() * (PAD_MAX - PAD_MIN + 1))
   const used = new Set<string>()
   const out: Problem[] = []
   let previous: Problem | null = null

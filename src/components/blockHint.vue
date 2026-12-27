@@ -74,9 +74,27 @@ const subBaseTen = computed(() => {
               viewBox="0 0 32 32"
               aria-hidden="true"
             >
-              <polygon points="16,3 29,10 16,17 3,10" fill="#52cfc0" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
-              <polygon points="3,10 16,17 16,29 3,22" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
-              <polygon points="16,17 29,10 29,22 16,29" fill="#1d7066" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
+              <polygon
+                points="16,3 29,10 16,17 3,10"
+                fill="#52cfc0"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <polygon
+                points="3,10 16,17 16,29 3,22"
+                fill="#2a9d8f"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <polygon
+                points="16,17 29,10 29,22 16,29"
+                fill="#1d7066"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
             </svg>
           </div>
           <span class="plus">+</span>
@@ -89,9 +107,27 @@ const subBaseTen = computed(() => {
               viewBox="0 0 32 32"
               aria-hidden="true"
             >
-              <polygon points="16,3 29,10 16,17 3,10" fill="#f99c82" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
-              <polygon points="3,10 16,17 16,29 3,22" fill="#e76f51" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
-              <polygon points="16,17 29,10 29,22 16,29" fill="#c34e31" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
+              <polygon
+                points="16,3 29,10 16,17 3,10"
+                fill="#f99c82"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <polygon
+                points="3,10 16,17 16,29 3,22"
+                fill="#e76f51"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <polygon
+                points="16,17 29,10 29,22 16,29"
+                fill="#c34e31"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
             </svg>
           </div>
         </template>
@@ -99,14 +135,41 @@ const subBaseTen = computed(() => {
         <template v-else>
           <div class="base10" data-base10="left">
             <span v-if="problem.a === 0" class="empty">空</span>
-            <span v-if="leftDecomp.extraTens > 0" class="bundle">10×{{ leftDecomp.rods.length + leftDecomp.extraTens }}</span>
+            <span v-if="leftDecomp.extraTens > 0" class="bundle"
+              >10×{{ leftDecomp.rods.length + leftDecomp.extraTens }}</span
+            >
             <template v-else>
-              <svg v-for="r in leftDecomp.rods" :key="`lr${r}`" class="rod left" viewBox="0 0 16 44" aria-hidden="true">
-                <rect x="2" y="2" width="12" height="40" rx="3" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="2" />
-                <path d="M2 10h12M2 18h12M2 26h12M2 34h12" stroke="rgba(255,253,248,0.55)" stroke-width="1.3" />
+              <svg
+                v-for="r in leftDecomp.rods"
+                :key="`lr${r}`"
+                class="rod left"
+                viewBox="0 0 16 44"
+                aria-hidden="true"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="12"
+                  height="40"
+                  rx="3"
+                  fill="#2a9d8f"
+                  stroke="#3b2a1a"
+                  stroke-width="2"
+                />
+                <path
+                  d="M2 10h12M2 18h12M2 26h12M2 34h12"
+                  stroke="rgba(255,253,248,0.55)"
+                  stroke-width="1.3"
+                />
               </svg>
             </template>
-            <svg v-for="u in leftDecomp.ones" :key="`lu${u}`" class="cube left small" viewBox="0 0 32 32" aria-hidden="true">
+            <svg
+              v-for="u in leftDecomp.ones"
+              :key="`lu${u}`"
+              class="cube left small"
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+            >
               <polygon points="16,3 29,10 16,17 3,10" fill="#52cfc0" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="3,10 16,17 16,29 3,22" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="16,17 29,10 29,22 16,29" fill="#1d7066" stroke="#3b2a1a" stroke-width="2.2" />
@@ -115,14 +178,41 @@ const subBaseTen = computed(() => {
           <span class="plus">+</span>
           <div class="base10" data-base10="right">
             <span v-if="problem.b === 0" class="empty">空</span>
-            <span v-if="rightDecomp.extraTens > 0" class="bundle coral">10×{{ rightDecomp.rods.length + rightDecomp.extraTens }}</span>
+            <span v-if="rightDecomp.extraTens > 0" class="bundle coral"
+              >10×{{ rightDecomp.rods.length + rightDecomp.extraTens }}</span
+            >
             <template v-else>
-              <svg v-for="r in rightDecomp.rods" :key="`rr${r}`" class="rod right" viewBox="0 0 16 44" aria-hidden="true">
-                <rect x="2" y="2" width="12" height="40" rx="3" fill="#e76f51" stroke="#3b2a1a" stroke-width="2" />
-                <path d="M2 10h12M2 18h12M2 26h12M2 34h12" stroke="rgba(255,253,248,0.55)" stroke-width="1.3" />
+              <svg
+                v-for="r in rightDecomp.rods"
+                :key="`rr${r}`"
+                class="rod right"
+                viewBox="0 0 16 44"
+                aria-hidden="true"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="12"
+                  height="40"
+                  rx="3"
+                  fill="#e76f51"
+                  stroke="#3b2a1a"
+                  stroke-width="2"
+                />
+                <path
+                  d="M2 10h12M2 18h12M2 26h12M2 34h12"
+                  stroke="rgba(255,253,248,0.55)"
+                  stroke-width="1.3"
+                />
               </svg>
             </template>
-            <svg v-for="u in rightDecomp.ones" :key="`ru${u}`" class="cube right small" viewBox="0 0 32 32" aria-hidden="true">
+            <svg
+              v-for="u in rightDecomp.ones"
+              :key="`ru${u}`"
+              class="cube right small"
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+            >
               <polygon points="16,3 29,10 16,17 3,10" fill="#f99c82" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="3,10 16,17 16,29 3,22" fill="#e76f51" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="16,17 29,10 29,22 16,29" fill="#c34e31" stroke="#3b2a1a" stroke-width="2.2" />
@@ -146,9 +236,27 @@ const subBaseTen = computed(() => {
             aria-hidden="true"
           >
             <template v-if="item < problem.a - problem.b">
-              <polygon points="16,3 29,10 16,17 3,10" fill="#52cfc0" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
-              <polygon points="3,10 16,17 16,29 3,22" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
-              <polygon points="16,17 29,10 29,22 16,29" fill="#1d7066" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
+              <polygon
+                points="16,3 29,10 16,17 3,10"
+                fill="#52cfc0"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <polygon
+                points="3,10 16,17 16,29 3,22"
+                fill="#2a9d8f"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <polygon
+                points="16,17 29,10 29,22 16,29"
+                fill="#1d7066"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
             </template>
             <template v-else>
               <polygon
@@ -159,8 +267,22 @@ const subBaseTen = computed(() => {
                 stroke-dasharray="3.2 2.6"
                 stroke-linejoin="round"
               />
-              <polyline points="3,10 16,17 29,10" fill="none" stroke="#8a6f57" stroke-width="1.6" stroke-dasharray="3 2.6" />
-              <line x1="16" y1="17" x2="16" y2="29" stroke="#8a6f57" stroke-width="1.6" stroke-dasharray="3 2.6" />
+              <polyline
+                points="3,10 16,17 29,10"
+                fill="none"
+                stroke="#8a6f57"
+                stroke-width="1.6"
+                stroke-dasharray="3 2.6"
+              />
+              <line
+                x1="16"
+                y1="17"
+                x2="16"
+                y2="29"
+                stroke="#8a6f57"
+                stroke-width="1.6"
+                stroke-dasharray="3 2.6"
+              />
             </template>
           </svg>
         </div>
@@ -168,7 +290,13 @@ const subBaseTen = computed(() => {
         <template v-else-if="subBaseTen.compact">
           <div class="base10" data-base10="sub">
             <span class="bundle">10×{{ subBaseTen.aTens }}</span>
-            <svg v-for="u in subBaseTen.aOnes" :key="`sau${u}`" class="cube left small" viewBox="0 0 32 32" aria-hidden="true">
+            <svg
+              v-for="u in subBaseTen.aOnes"
+              :key="`sau${u}`"
+              class="cube left small"
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+            >
               <polygon points="16,3 29,10 16,17 3,10" fill="#52cfc0" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="3,10 16,17 16,29 3,22" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="16,17 29,10 29,22 16,29" fill="#1d7066" stroke="#3b2a1a" stroke-width="2.2" />
@@ -177,7 +305,13 @@ const subBaseTen = computed(() => {
           <span class="plus">−</span>
           <div class="base10" data-base10="sub-take">
             <span v-if="subBaseTen.bTens > 0" class="bundle coral">10×{{ subBaseTen.bTens }}</span>
-            <svg v-for="u in subBaseTen.bOnes" :key="`sbu${u}`" class="cube right small" viewBox="0 0 32 32" aria-hidden="true">
+            <svg
+              v-for="u in subBaseTen.bOnes"
+              :key="`sbu${u}`"
+              class="cube right small"
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+            >
               <polygon points="16,3 29,10 16,17 3,10" fill="#f99c82" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="3,10 16,17 16,29 3,22" fill="#e76f51" stroke="#3b2a1a" stroke-width="2.2" />
               <polygon points="16,17 29,10 29,22 16,29" fill="#c34e31" stroke="#3b2a1a" stroke-width="2.2" />
@@ -197,7 +331,16 @@ const subBaseTen = computed(() => {
             aria-hidden="true"
           >
             <template v-if="r < subBaseTen.keepRods">
-              <rect x="2" y="2" width="12" height="40" rx="3" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="2" />
+              <rect
+                x="2"
+                y="2"
+                width="12"
+                height="40"
+                rx="3"
+                fill="#2a9d8f"
+                stroke="#3b2a1a"
+                stroke-width="2"
+              />
               <path d="M2 10h12M2 18h12M2 26h12M2 34h12" stroke="rgba(255,253,248,0.55)" stroke-width="1.3" />
             </template>
             <template v-else>
@@ -212,7 +355,16 @@ const subBaseTen = computed(() => {
                 stroke-width="2"
                 stroke-dasharray="3.2 2.4"
               />
-              <line x1="3" y1="7" x2="13" y2="37" stroke="#b84b30" stroke-width="1.8" stroke-linecap="round" opacity="0.7" />
+              <line
+                x1="3"
+                y1="7"
+                x2="13"
+                y2="37"
+                stroke="#b84b30"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                opacity="0.7"
+              />
             </template>
           </svg>
           <svg
@@ -237,8 +389,22 @@ const subBaseTen = computed(() => {
                 stroke-dasharray="3.2 2.6"
                 stroke-linejoin="round"
               />
-              <polyline points="3,10 16,17 29,10" fill="none" stroke="#8a6f57" stroke-width="1.6" stroke-dasharray="3 2.6" />
-              <line x1="16" y1="17" x2="16" y2="29" stroke="#8a6f57" stroke-width="1.6" stroke-dasharray="3 2.6" />
+              <polyline
+                points="3,10 16,17 29,10"
+                fill="none"
+                stroke="#8a6f57"
+                stroke-width="1.6"
+                stroke-dasharray="3 2.6"
+              />
+              <line
+                x1="16"
+                y1="17"
+                x2="16"
+                y2="29"
+                stroke="#8a6f57"
+                stroke-width="1.6"
+                stroke-dasharray="3 2.6"
+              />
             </template>
           </svg>
         </div>

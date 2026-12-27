@@ -10,45 +10,34 @@ import { isFrogProblem } from '../logic/frogProblem'
 import { gridForDisk, type GridMotion, type GridPlay } from '../logic/gridMove'
 import { isGridProblem, type GridProblem } from '../logic/gridProblem'
 import { RANGE_LIMIT, RANGE_MAX, ROUND_SIZE, type Mode, type Op, type Problem } from '../logic/makeProblem'
-import { isLegacyStickerEmoji, isStickerId, type StickerId } from '../logic/stickerPool'
+import {
+  EXTRA_PLAY_KINDS,
+  isGameView,
+  stickerKeyOf,
+  type ExtraPlayKind,
+  type GameView,
+  type ModeStickerFields,
+} from '../logic/modeRegistry'
 import { seesawForDisk, type SeesawPlay } from '../logic/seesawMove'
 import { seesawRight } from '../logic/seesawProblem'
 import { shopForDisk, type ShopMotion, type ShopPlay } from '../logic/shopMove'
-import { isShopCoin, isShopProblem, SHOP_MAX_TRAY, type ShopCoin, type ShopProblem } from '../logic/shopProblem'
+import {
+  isShopCoin,
+  isShopProblem,
+  SHOP_MAX_TRAY,
+  type ShopCoin,
+  type ShopProblem,
+} from '../logic/shopProblem'
 import { squirrelForDisk, type SquirrelMotion, type SquirrelPlay } from '../logic/squirrelMove'
 import { isSquirrelProblem, type SquirrelProblem } from '../logic/squirrelProblem'
+import { isLegacyStickerEmoji, isStickerId, type StickerId } from '../logic/stickerPool'
 import { tenboxForDisk, type TenboxMotion, type TenboxPlay } from '../logic/tenboxMove'
 import { isTenboxProblem, type TenboxProblem } from '../logic/tenboxProblem'
 import { trainForDisk, type TrainMotion, type TrainPlay } from '../logic/trainMove'
 import { isTrainProblem, type TrainProblem } from '../logic/trainProblem'
 
 // seesawRight 必须仍是 a：v3 档 play.right 存可变个数，idle 原点是 a 不是 answer。
-
-export type GameView =
-  | 'practice'
-  | 'complete'
-  | 'seesaw'
-  | 'seesawComplete'
-  | 'bowl'
-  | 'bowlComplete'
-  | 'frog'
-  | 'frogComplete'
-  | 'train'
-  | 'trainComplete'
-  | 'croc'
-  | 'crocComplete'
-  | 'squirrel'
-  | 'squirrelComplete'
-  | 'tenbox'
-  | 'tenboxComplete'
-  | 'clock'
-  | 'clockComplete'
-  | 'digital'
-  | 'digitalComplete'
-  | 'shop'
-  | 'shopComplete'
-  | 'grid'
-  | 'gridComplete'
+export type { GameView }
 
 export type PracticeSnapshot = {
   mode: Mode
@@ -66,7 +55,7 @@ export type PracticeSnapshot = {
   stickerId?: StickerId
 }
 
-export type PlaySnapshot = {
+export type PlaySnapshot = ModeStickerFields & {
   view: GameView
   practice: PracticeSnapshot
   seesaw: SeesawPlay | null
@@ -80,20 +69,39 @@ export type PlaySnapshot = {
   digital?: DigitalPlay | null
   shop?: ShopPlay | null
   grid?: GridPlay | null
-  seesawSticker?: StickerId
-  bowlSticker?: StickerId
-  frogSticker?: StickerId
-  trainSticker?: StickerId
-  crocSticker?: StickerId
-  squirrelSticker?: StickerId
-  tenboxSticker?: StickerId
-  clockSticker?: StickerId
-  digitalSticker?: StickerId
-  shopSticker?: StickerId
-  gridSticker?: StickerId
+}
+
+type ExtraPlayMap = {
+  seesaw: SeesawPlay
+  bowl: BowlPlay
+  frog: FrogPlay
+  train: TrainPlay
+  croc: CrocPlay
+  squirrel: SquirrelPlay
+  tenbox: TenboxPlay
+  clock: ClockPlay
+  digital: DigitalPlay
+  shop: ShopPlay
+  grid: GridPlay
+}
+
+type BasePlayFields<T, M extends string> = {
+  problems: T[]
+  index: number
+  motion: M
+  outcome: '' | 'correct' | 'wrong'
+  moving: boolean
+  settled: boolean
+  accounted: boolean
+  locked: boolean
+  wrongOnce: boolean[]
+  hintOnce: boolean[]
+  firstTryThisRound: number
+  hintThisRound: number
 }
 
 const STICKERS = ['🌟', '🌸', '🌈', '🍀', '🎈', '🐠', '⭐', '🍉'] as const
+const CORE_ALWAYS_KEYS = new Set<ExtraPlayKind>(['seesaw', 'bowl', 'frog'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object'
@@ -111,35 +119,6 @@ function isLegacyBusView(value: unknown): boolean {
   return value === 'bus' || value === 'busComplete'
 }
 
-function isGameView(value: unknown): value is GameView {
-  return (
-    value === 'practice' ||
-    value === 'complete' ||
-    value === 'seesaw' ||
-    value === 'seesawComplete' ||
-    value === 'bowl' ||
-    value === 'bowlComplete' ||
-    value === 'frog' ||
-    value === 'frogComplete' ||
-    value === 'train' ||
-    value === 'trainComplete' ||
-    value === 'croc' ||
-    value === 'crocComplete' ||
-    value === 'squirrel' ||
-    value === 'squirrelComplete' ||
-    value === 'tenbox' ||
-    value === 'tenboxComplete' ||
-    value === 'clock' ||
-    value === 'clockComplete' ||
-    value === 'digital' ||
-    value === 'digitalComplete' ||
-    value === 'shop' ||
-    value === 'shopComplete' ||
-    value === 'grid' ||
-    value === 'gridComplete'
-  )
-}
-
 function intIn(value: unknown, min: number, max: number): number | null {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) return null
   return value
@@ -151,11 +130,27 @@ function bools(value: unknown, len: number): boolean[] | null {
   return value.slice()
 }
 
+function isDigitInput(value: unknown, maxLen = 2): value is string {
+  return typeof value === 'string' && value.length <= maxLen && /^\d*$/.test(value)
+}
+
+function parseMotion<M extends string>(value: unknown, allowed: readonly M[]): M {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value)
+    ? (value as M)
+    : allowed[0]!
+}
+
 function parseProblem(raw: unknown, mode: Mode, max = RANGE_MAX): Problem | null {
   if (!isRecord(raw)) return null
   const a = intIn(raw.a, 0, max)
   const b = intIn(raw.b, 0, max)
-  if (a == null || b == null || !isOp(raw.op) || typeof raw.answer !== 'number' || !Number.isInteger(raw.answer)) {
+  if (
+    a == null ||
+    b == null ||
+    !isOp(raw.op) ||
+    typeof raw.answer !== 'number' ||
+    !Number.isInteger(raw.answer)
+  ) {
     return null
   }
   const answer = raw.op === '+' ? a + b : a - b
@@ -166,32 +161,106 @@ function parseProblem(raw: unknown, mode: Mode, max = RANGE_MAX): Problem | null
   return { a, b, op: raw.op, answer }
 }
 
-function parsePractice(raw: unknown, mode: Mode): PracticeSnapshot | null {
-  if (!isRecord(raw)) return null
-  if (raw.mode !== mode || !isMode(raw.mode)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+function parseUniqueMathProblems(
+  items: unknown[],
+  mode: Mode,
+  max: number,
+  extraCheck?: (p: Problem) => boolean,
+): Problem[] | null {
   const problems: Problem[] = []
   const keys = new Set<string>()
-  for (const item of raw.problems) {
-    const problem = parseProblem(item, mode, RANGE_LIMIT)
-    if (!problem) return null
+  for (const item of items) {
+    const problem = parseProblem(item, mode, max)
+    if (!problem || (extraCheck && !extraCheck(problem))) return null
     const key = `${problem.a}${problem.op}${problem.b}`
     if (keys.has(key)) return null
     keys.add(key)
     problems.push(problem)
   }
-  const settled = raw.settled === true
+  return problems
+}
+
+/** 统一校验 11 种扩展玩法的公共回合状态字段，避免重复 11 遍相同分支。 */
+function parseBasePlay<T, M extends string>(
+  raw: unknown,
+  parseProblems: (items: unknown[]) => T[] | null,
+  motions: readonly M[],
+): { rec: Record<string, unknown>; base: BasePlayFields<T, M> } | null {
+  if (raw == null || !isRecord(raw)) return null
+  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+  const problems = parseProblems(raw.problems)
+  if (!problems) return null
   const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (typeof raw.input !== 'string' || raw.input.length > 3 || !/^\d*$/.test(raw.input)) return null
-  if (raw.showHint !== true && raw.showHint !== false) return null
   const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
   const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
   const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
   const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.feedback !== '' && raw.feedback !== 'wrong') return null
+  if (
+    index == null ||
+    !wrongOnce ||
+    !hintOnce ||
+    firstTryThisRound == null ||
+    hintThisRound == null ||
+    (raw.accounted !== true && raw.accounted !== false) ||
+    (raw.locked !== true && raw.locked !== false) ||
+    (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong')
+  ) {
+    return null
+  }
+  return {
+    rec: raw,
+    base: {
+      problems,
+      index,
+      motion: parseMotion(raw.motion, motions),
+      outcome: raw.outcome,
+      moving: raw.moving === true,
+      settled: raw.settled === true,
+      accounted: raw.accounted,
+      locked: raw.locked,
+      wrongOnce,
+      hintOnce,
+      firstTryThisRound,
+      hintThisRound,
+    },
+  }
+}
+
+function parseList<T>(
+  items: unknown[],
+  check: (item: unknown) => item is T,
+  clone: (item: T) => T,
+): T[] | null {
+  const out: T[] = []
+  for (const item of items) {
+    if (!check(item)) return null
+    out.push(clone(item))
+  }
+  return out
+}
+
+function parsePractice(raw: unknown, mode: Mode): PracticeSnapshot | null {
+  if (!isRecord(raw) || raw.mode !== mode || !isMode(raw.mode)) return null
+  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+  const problems = parseUniqueMathProblems(raw.problems, mode, RANGE_LIMIT)
+  if (!problems) return null
+  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
+  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
+  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
+  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
+  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
+  if (
+    index == null ||
+    !isDigitInput(raw.input, 3) ||
+    (raw.showHint !== true && raw.showHint !== false) ||
+    !wrongOnce ||
+    !hintOnce ||
+    firstTryThisRound == null ||
+    hintThisRound == null ||
+    (raw.feedback !== '' && raw.feedback !== 'wrong')
+  ) {
+    return null
+  }
   const stickerEmoji = isLegacyStickerEmoji(raw.stickerEmoji) ? raw.stickerEmoji : STICKERS[0]
   const stickerId = isStickerId(raw.stickerId) ? raw.stickerId : undefined
   return {
@@ -200,7 +269,7 @@ function parsePractice(raw: unknown, mode: Mode): PracticeSnapshot | null {
     index,
     input: raw.input,
     showHint: raw.showHint,
-    settled,
+    settled: raw.settled === true,
     wrongOnce,
     hintOnce,
     firstTryThisRound,
@@ -211,7 +280,11 @@ function parsePractice(raw: unknown, mode: Mode): PracticeSnapshot | null {
   }
 }
 
-export function emptyPractice(mode: Mode, problems: Problem[], stickerEmoji: string = STICKERS[0]): PracticeSnapshot {
+export function emptyPractice(
+  mode: Mode,
+  problems: Problem[],
+  stickerEmoji: string = STICKERS[0],
+): PracticeSnapshot {
   return {
     mode,
     problems,
@@ -228,690 +301,228 @@ export function emptyPractice(mode: Mode, problems: Problem[], stickerEmoji: str
   }
 }
 
-function parseFrogMotion(value: unknown): FrogPlay['motion'] {
-  if (value === 'idle' || value === 'hop' || value === 'cheer' || value === 'splash' || value === 'return') {
-    return value
-  }
-  return 'idle'
-}
-
-function parseFrog(raw: unknown): FrogPlay | null {
-  if (raw == null) return null
-  if (!isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: Problem[] = []
-  const keys = new Set<string>()
-  for (const item of raw.problems) {
-    const problem = parseProblem(item, 'mix')
-    if (!problem || !isFrogProblem(problem)) return null
-    const key = `${problem.a}${problem.op}${problem.b}`
-    if (keys.has(key)) return null
-    keys.add(key)
-    problems.push(problem)
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  const picked = intIn(raw.picked, 0, 10)
-  const pad = intIn(raw.pad, 1, 10)
-  if (picked == null || pad == null) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  const play: FrogPlay = {
-    problems,
-    index,
-    picked,
-    pad,
-    hopStep: 0,
-    motion: parseFrogMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  }
-  return frogForDisk(play)
-}
-
-function parseBowlMotion(value: unknown): BowlPlay['motion'] {
-  if (value === 'idle' || value === 'cheer' || value === 'shake') return value
-  return 'idle'
-}
-
-function parseBowl(raw: unknown, _mode: Mode): BowlPlay | null {
-  if (raw == null) return null
-  if (!isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: Problem[] = []
-  const keys = new Set<string>()
-  for (const item of raw.problems) {
-    const problem = parseProblem(item, 'mix')
-    if (!problem) return null
-    const key = `${problem.a}${problem.op}${problem.b}`
-    if (keys.has(key)) return null
-    keys.add(key)
-    problems.push(problem)
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (typeof raw.input !== 'string' || raw.input.length > 2 || !/^\d*$/.test(raw.input)) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  const play: BowlPlay = {
-    problems,
-    index,
-    input: raw.input,
-    motion: parseBowlMotion(raw.motion),
-    intro: '',
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  }
-  return bowlForDisk(play)
-}
-
-function parseSeesawMotion(value: unknown): SeesawPlay['motion'] {
-  if (
-    value === 'idle' ||
-    value === 'apply' ||
-    value === 'hold' ||
-    value === 'restore' ||
-    value === 'level' ||
-    value === 'cheer'
-  ) {
-    return value
-  }
-  return 'idle'
-}
-
-function parseSeesaw(raw: unknown, _mode: Mode): SeesawPlay | null {
-  if (raw == null) return null
-  if (!isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: Problem[] = []
-  const keys = new Set<string>()
-  for (const item of raw.problems) {
-    const problem = parseProblem(item, 'mix')
-    if (!problem) return null
-    const key = `${problem.a}${problem.op}${problem.b}`
-    if (keys.has(key)) return null
-    keys.add(key)
-    problems.push(problem)
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (typeof raw.input !== 'string' || raw.input.length > 2 || !/^\d*$/.test(raw.input)) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  const right = intIn(raw.right, 0, 10)
-  if (right == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  const play: SeesawPlay = {
-    problems,
-    index,
-    input: raw.input,
-    right,
-    motion: parseSeesawMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  }
-  const origin = seesawRight(problems[index]!)
-  if (!settled && play.motion === 'idle' && play.outcome === '' && play.right !== origin) return null
-  return seesawForDisk(play)
-}
-
-function parseTrainMotion(value: unknown): TrainMotion {
-  if (value === 'idle' || value === 'depart' || value === 'short' || value === 'over') return value
-  return 'idle'
-}
-
-function parseTrain(raw: unknown): TrainPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: TrainProblem[] = []
-  for (const item of raw.problems) {
-    if (!isTrainProblem(item)) return null
-    problems.push({
-      target: item.target,
-      cars: item.cars.map((c) => ({ ...c })),
+/** 各玩法快照解析器注册表：新增玩法只需在此补一条 codec。 */
+const EXTRA_PLAY_PARSERS: { [K in ExtraPlayKind]: (raw: unknown) => ExtraPlayMap[K] | null } = {
+  seesaw(raw) {
+    const parsed = parseBasePlay(raw, (items) => parseUniqueMathProblems(items, 'mix', RANGE_MAX), [
+      'idle',
+      'apply',
+      'hold',
+      'restore',
+      'level',
+      'cheer',
+    ] as const)
+    if (!parsed || !isDigitInput(parsed.rec.input)) return null
+    const right = intIn(parsed.rec.right, 0, 10)
+    if (right == null) return null
+    const play: SeesawPlay = { ...parsed.base, input: parsed.rec.input, right }
+    const origin = seesawRight(play.problems[play.index]!)
+    if (!play.settled && play.motion === 'idle' && play.outcome === '' && play.right !== origin) return null
+    return seesawForDisk(play)
+  },
+  bowl(raw) {
+    const parsed = parseBasePlay(raw, (items) => parseUniqueMathProblems(items, 'mix', RANGE_MAX), [
+      'idle',
+      'cheer',
+      'shake',
+    ] as const)
+    if (!parsed || !isDigitInput(parsed.rec.input)) return null
+    return bowlForDisk({ ...parsed.base, input: parsed.rec.input, intro: '' })
+  },
+  frog(raw) {
+    const parsed = parseBasePlay(
+      raw,
+      (items) => parseUniqueMathProblems(items, 'mix', RANGE_MAX, isFrogProblem),
+      ['idle', 'hop', 'cheer', 'splash', 'return'] as const,
+    )
+    if (!parsed) return null
+    const picked = intIn(parsed.rec.picked, 0, 10)
+    const pad = intIn(parsed.rec.pad, 1, 10)
+    if (picked == null || pad == null) return null
+    return frogForDisk({ ...parsed.base, picked, pad, hopStep: 0 })
+  },
+  train(raw) {
+    const parsed = parseBasePlay<TrainProblem, TrainMotion>(
+      raw,
+      (items) =>
+        parseList(items, isTrainProblem, (p) => ({ target: p.target, cars: p.cars.map((c) => ({ ...c })) })),
+      ['idle', 'depart', 'short', 'over'],
+    )
+    if (
+      !parsed ||
+      !Array.isArray(parsed.rec.picked) ||
+      parsed.rec.picked.some((id) => typeof id !== 'string')
+    ) {
+      return null
+    }
+    return trainForDisk({ ...parsed.base, picked: parsed.rec.picked as string[] })
+  },
+  croc(raw) {
+    const parsed = parseBasePlay<CrocProblem, CrocMotion>(
+      raw,
+      (items) =>
+        parseList(items, isCrocProblem, (p) => ({
+          left: { ...p.left },
+          right: { ...p.right },
+          answer: p.answer,
+        })),
+      ['idle', 'chomp', 'shake'],
+    )
+    if (!parsed) return null
+    const picked = parsed.rec.picked === '' || isCrocSign(parsed.rec.picked) ? parsed.rec.picked : null
+    if (picked == null) return null
+    return crocForDisk({ ...parsed.base, picked, showHint: parsed.rec.showHint === true })
+  },
+  squirrel(raw) {
+    const parsed = parseBasePlay<SquirrelProblem, SquirrelMotion>(
+      raw,
+      (items) => parseList(items, isSquirrelProblem, (p) => ({ ...p })),
+      ['idle', 'cheer', 'shake'],
+    )
+    if (!parsed || !isDigitInput(parsed.rec.input)) return null
+    return squirrelForDisk({
+      ...parsed.base,
+      input: parsed.rec.input,
+      showHint: parsed.rec.showHint === true,
     })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (!Array.isArray(raw.picked) || raw.picked.some((id) => typeof id !== 'string')) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return trainForDisk({
-    problems,
-    index,
-    picked: raw.picked as string[],
-    motion: parseTrainMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
-}
-
-function parseCrocMotion(value: unknown): CrocMotion {
-  if (value === 'idle' || value === 'chomp' || value === 'shake') return value
-  return 'idle'
-}
-
-function parseCroc(raw: unknown): CrocPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: CrocProblem[] = []
-  for (const item of raw.problems) {
-    if (!isCrocProblem(item)) return null
-    problems.push({
-      left: { ...item.left },
-      right: { ...item.right },
-      answer: item.answer,
+  },
+  tenbox(raw) {
+    const parsed = parseBasePlay<TenboxProblem, TenboxMotion>(
+      raw,
+      (items) => parseList(items, isTenboxProblem, (p) => ({ ...p })),
+      ['idle', 'cheer', 'shake'],
+    )
+    if (!parsed || !isDigitInput(parsed.rec.input)) return null
+    return tenboxForDisk({ ...parsed.base, input: parsed.rec.input, showHint: parsed.rec.showHint === true })
+  },
+  clock(raw) {
+    const parsed = parseBasePlay<ClockProblem, ClockMotion>(
+      raw,
+      (items) =>
+        parseList(items, isClockProblem, (p) => ({
+          target: { ...p.target },
+          choices: p.choices.map((c) => ({ ...c })),
+        })),
+      ['idle', 'ring', 'shake'],
+    )
+    if (!parsed) return null
+    return clockForDisk({
+      ...parsed.base,
+      pickedKey: typeof parsed.rec.pickedKey === 'string' ? parsed.rec.pickedKey : '',
+      showHint: parsed.rec.showHint === true,
     })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  const picked = raw.picked === '' || isCrocSign(raw.picked) ? raw.picked : null
-  if (picked == null) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return crocForDisk({
-    problems,
-    index,
-    picked,
-    showHint: raw.showHint === true,
-    motion: parseCrocMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
-}
-
-function parseSquirrelMotion(value: unknown): SquirrelMotion {
-  if (value === 'idle' || value === 'cheer' || value === 'shake') return value
-  return 'idle'
-}
-
-function parseSquirrel(raw: unknown): SquirrelPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: SquirrelProblem[] = []
-  for (const item of raw.problems) {
-    if (!isSquirrelProblem(item)) return null
-    problems.push({ ...item })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (typeof raw.input !== 'string' || raw.input.length > 2 || !/^\d*$/.test(raw.input)) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return squirrelForDisk({
-    problems,
-    index,
-    input: raw.input,
-    showHint: raw.showHint === true,
-    motion: parseSquirrelMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
-}
-
-function parseTenboxMotion(value: unknown): TenboxMotion {
-  if (value === 'idle' || value === 'cheer' || value === 'shake') return value
-  return 'idle'
-}
-
-function parseTenbox(raw: unknown): TenboxPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: TenboxProblem[] = []
-  for (const item of raw.problems) {
-    if (!isTenboxProblem(item)) return null
-    problems.push({ ...item })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (typeof raw.input !== 'string' || raw.input.length > 2 || !/^\d*$/.test(raw.input)) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return tenboxForDisk({
-    problems,
-    index,
-    input: raw.input,
-    showHint: raw.showHint === true,
-    motion: parseTenboxMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
-}
-
-function parseClockMotion(value: unknown): ClockMotion {
-  if (value === 'idle' || value === 'ring' || value === 'shake') return value
-  return 'idle'
-}
-
-function parseClock(raw: unknown): ClockPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: ClockProblem[] = []
-  for (const item of raw.problems) {
-    if (!isClockProblem(item)) return null
-    problems.push({
-      target: { ...item.target },
-      choices: item.choices.map((c) => ({ ...c })),
+  },
+  digital(raw) {
+    const parsed = parseBasePlay<DigitalProblem, DigitalMotion>(
+      raw,
+      (items) =>
+        parseList(items, isDigitalProblem, (p) => ({
+          target: { ...p.target },
+          choices: p.choices.map((c) => ({ ...c })),
+        })),
+      ['idle', 'beep', 'shake'],
+    )
+    if (!parsed) return null
+    return digitalForDisk({
+      ...parsed.base,
+      pickedKey: typeof parsed.rec.pickedKey === 'string' ? parsed.rec.pickedKey : '',
+      showHint: parsed.rec.showHint === true,
     })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return clockForDisk({
-    problems,
-    index,
-    pickedKey: typeof raw.pickedKey === 'string' ? raw.pickedKey : '',
-    showHint: raw.showHint === true,
-    motion: parseClockMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
-}
-
-function parseDigitalMotion(value: unknown): DigitalMotion {
-  if (value === 'idle' || value === 'beep' || value === 'shake') return value
-  return 'idle'
-}
-
-function parseDigital(raw: unknown): DigitalPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: DigitalProblem[] = []
-  for (const item of raw.problems) {
-    if (!isDigitalProblem(item)) return null
-    problems.push({
-      target: { ...item.target },
-      choices: item.choices.map((c) => ({ ...c })),
-    })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return digitalForDisk({
-    problems,
-    index,
-    pickedKey: typeof raw.pickedKey === 'string' ? raw.pickedKey : '',
-    showHint: raw.showHint === true,
-    motion: parseDigitalMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
-}
-
-function parseShopMotion(value: unknown): ShopMotion {
-  if (value === 'idle' || value === 'cheer' || value === 'short' || value === 'over') return value
-  return 'idle'
-}
-
-function parseShop(raw: unknown): ShopPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: ShopProblem[] = []
-  for (const item of raw.problems) {
-    if (!isShopProblem(item)) return null
-    problems.push({ ...item })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (!Array.isArray(raw.tray) || raw.tray.length > SHOP_MAX_TRAY) return null
-  const tray: ShopCoin[] = []
-  for (const coin of raw.tray) {
-    if (!isShopCoin(coin)) return null
-    tray.push(coin)
-  }
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return shopForDisk({
-    problems,
-    index,
-    tray,
-    showHint: raw.showHint === true,
-    motion: parseShopMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
-}
-
-function parseGridMotion(value: unknown): GridMotion {
-  if (value === 'idle' || value === 'cheer' || value === 'shake') return value
-  return 'idle'
-}
-
-function parseGrid(raw: unknown): GridPlay | null {
-  if (raw == null || !isRecord(raw)) return null
-  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
-  const problems: GridProblem[] = []
-  for (const item of raw.problems) {
-    if (!isGridProblem(item)) return null
-    problems.push(item.kind === 'cross' ? { ...item } : { ...item, values: item.values.slice() })
-  }
-  const settled = raw.settled === true
-  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
-  if (index == null) return null
-  if (typeof raw.input !== 'string' || raw.input.length > 2 || !/^\d*$/.test(raw.input)) return null
-  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
-  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
-  if (!wrongOnce || !hintOnce) return null
-  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
-  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
-  if (firstTryThisRound == null || hintThisRound == null) return null
-  if (raw.accounted !== true && raw.accounted !== false) return null
-  if (raw.locked !== true && raw.locked !== false) return null
-  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
-  return gridForDisk({
-    problems,
-    index,
-    input: raw.input,
-    showHint: raw.showHint === true,
-    motion: parseGridMotion(raw.motion),
-    outcome: raw.outcome,
-    moving: raw.moving === true,
-    settled,
-    accounted: raw.accounted,
-    locked: raw.locked,
-    wrongOnce,
-    hintOnce,
-    firstTryThisRound,
-    hintThisRound,
-  })
+  },
+  shop(raw) {
+    const parsed = parseBasePlay<ShopProblem, ShopMotion>(
+      raw,
+      (items) => parseList(items, isShopProblem, (p) => ({ ...p })),
+      ['idle', 'cheer', 'short', 'over'],
+    )
+    if (!parsed || !Array.isArray(parsed.rec.tray) || parsed.rec.tray.length > SHOP_MAX_TRAY) return null
+    const tray: ShopCoin[] = []
+    for (const coin of parsed.rec.tray) {
+      if (!isShopCoin(coin)) return null
+      tray.push(coin)
+    }
+    return shopForDisk({ ...parsed.base, tray, showHint: parsed.rec.showHint === true })
+  },
+  grid(raw) {
+    const parsed = parseBasePlay<GridProblem, GridMotion>(
+      raw,
+      (items) =>
+        parseList(items, isGridProblem, (p) =>
+          p.kind === 'cross' ? { ...p } : { ...p, values: p.values.slice() },
+        ),
+      ['idle', 'cheer', 'shake'],
+    )
+    if (!parsed || !isDigitInput(parsed.rec.input)) return null
+    return gridForDisk({ ...parsed.base, input: parsed.rec.input, showHint: parsed.rec.showHint === true })
+  },
 }
 
 export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
-  if (raw == null) return null
   if (!isRecord(raw)) return null
   const legacyBus = isLegacyBusView(raw.view)
   if (!legacyBus && !isGameView(raw.view)) return null
   const practice = parsePractice(raw.practice, mode)
   if (!practice) return null
-  let seesaw: SeesawPlay | null = null
-  if (raw.seesaw != null) {
-    seesaw = parseSeesaw(raw.seesaw, mode)
+
+  const parsedExtra: Partial<{ [K in ExtraPlayKind]: ExtraPlayMap[K] | null }> = {}
+  for (const kind of EXTRA_PLAY_KINDS) {
+    if (raw[kind] != null) {
+      const value = EXTRA_PLAY_PARSERS[kind](raw[kind])
+      if (value) {
+        ;(parsedExtra as Record<string, unknown>)[kind] = value
+      } else if (kind === 'seesaw') {
+        // v2 旧跷跷板档（无 right 或 right 存得数）：整段舍弃回算术
+        if (raw.view === 'seesaw' || raw.view === 'seesawComplete') {
+          return {
+            view: practice.settled ? 'complete' : 'practice',
+            practice,
+            seesaw: null,
+            bowl: null,
+            frog: null,
+          }
+        }
+        parsedExtra.seesaw = null
+      } else {
+        ;(parsedExtra as Record<string, unknown>)[kind] = null
+      }
+    } else {
+      ;(parsedExtra as Record<string, unknown>)[kind] = null
+    }
   }
-  let bowl: BowlPlay | null = null
-  if (raw.bowl != null) {
-    bowl = parseBowl(raw.bowl, mode)
-  }
-  let frog: FrogPlay | null = null
-  if (raw.frog != null) {
-    frog = parseFrog(raw.frog)
-  }
-  let train: TrainPlay | null = null
-  if (raw.train != null) {
-    train = parseTrain(raw.train)
-  }
-  let croc: CrocPlay | null = null
-  if (raw.croc != null) {
-    croc = parseCroc(raw.croc)
-  }
-  let squirrel: SquirrelPlay | null = null
-  if (raw.squirrel != null) {
-    squirrel = parseSquirrel(raw.squirrel)
-  }
-  let tenbox: TenboxPlay | null = null
-  if (raw.tenbox != null) {
-    tenbox = parseTenbox(raw.tenbox)
-  }
-  let clock: ClockPlay | null = null
-  if (raw.clock != null) {
-    clock = parseClock(raw.clock)
-  }
-  let digital: DigitalPlay | null = null
-  if (raw.digital != null) {
-    digital = parseDigital(raw.digital)
-  }
-  let shop: ShopPlay | null = null
-  if (raw.shop != null) {
-    shop = parseShop(raw.shop)
-  }
-  let grid: GridPlay | null = null
-  if (raw.grid != null) {
-    grid = parseGrid(raw.grid)
-  }
+
   let view: GameView = legacyBus ? (practice.settled ? 'complete' : 'practice') : (raw.view as GameView)
-  if ((view === 'seesaw' || view === 'seesawComplete') && !seesaw) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'bowl' || view === 'bowlComplete') && !bowl) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'frog' || view === 'frogComplete') && !frog) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'train' || view === 'trainComplete') && !train) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'croc' || view === 'crocComplete') && !croc) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'squirrel' || view === 'squirrelComplete') && !squirrel) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'tenbox' || view === 'tenboxComplete') && !tenbox) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'clock' || view === 'clockComplete') && !clock) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'digital' || view === 'digitalComplete') && !digital) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'shop' || view === 'shopComplete') && !shop) {
-    view = practice.settled ? 'complete' : 'practice'
-  }
-  if ((view === 'grid' || view === 'gridComplete') && !grid) {
-    view = practice.settled ? 'complete' : 'practice'
+  for (const kind of EXTRA_PLAY_KINDS) {
+    const play = parsedExtra[kind]
+    const completeView = `${kind}Complete` as GameView
+    if (view === kind || view === completeView) {
+      if (!play) {
+        view = practice.settled ? 'complete' : 'practice'
+      } else if (view === completeView && !play.settled) {
+        view = kind
+      } else if (view === kind && play.settled) {
+        view = completeView
+      }
+    }
   }
   if (view === 'complete' && !practice.settled) return null
-  if (view === 'seesawComplete' && seesaw && !seesaw.settled) view = 'seesaw'
-  if (view === 'seesaw' && seesaw?.settled) view = 'seesawComplete'
-  if (view === 'bowlComplete' && bowl && !bowl.settled) view = 'bowl'
-  if (view === 'bowl' && bowl?.settled) view = 'bowlComplete'
-  if (view === 'frogComplete' && frog && !frog.settled) view = 'frog'
-  if (view === 'frog' && frog?.settled) view = 'frogComplete'
-  if (view === 'trainComplete' && train && !train.settled) view = 'train'
-  if (view === 'train' && train?.settled) view = 'trainComplete'
-  if (view === 'crocComplete' && croc && !croc.settled) view = 'croc'
-  if (view === 'croc' && croc?.settled) view = 'crocComplete'
-  if (view === 'squirrelComplete' && squirrel && !squirrel.settled) view = 'squirrel'
-  if (view === 'squirrel' && squirrel?.settled) view = 'squirrelComplete'
-  if (view === 'tenboxComplete' && tenbox && !tenbox.settled) view = 'tenbox'
-  if (view === 'tenbox' && tenbox?.settled) view = 'tenboxComplete'
-  if (view === 'clockComplete' && clock && !clock.settled) view = 'clock'
-  if (view === 'clock' && clock?.settled) view = 'clockComplete'
-  if (view === 'digitalComplete' && digital && !digital.settled) view = 'digital'
-  if (view === 'digital' && digital?.settled) view = 'digitalComplete'
-  if (view === 'shopComplete' && shop && !shop.settled) view = 'shop'
-  if (view === 'shop' && shop?.settled) view = 'shopComplete'
-  if (view === 'gridComplete' && grid && !grid.settled) view = 'grid'
-  if (view === 'grid' && grid?.settled) view = 'gridComplete'
-  const seesawSticker = isStickerId(raw.seesawSticker) ? raw.seesawSticker : undefined
-  const bowlSticker = isStickerId(raw.bowlSticker) ? raw.bowlSticker : undefined
-  const frogSticker = isStickerId(raw.frogSticker) ? raw.frogSticker : undefined
-  const trainSticker = isStickerId(raw.trainSticker) ? raw.trainSticker : undefined
-  const crocSticker = isStickerId(raw.crocSticker) ? raw.crocSticker : undefined
-  const squirrelSticker = isStickerId(raw.squirrelSticker) ? raw.squirrelSticker : undefined
-  const tenboxSticker = isStickerId(raw.tenboxSticker) ? raw.tenboxSticker : undefined
-  const clockSticker = isStickerId(raw.clockSticker) ? raw.clockSticker : undefined
-  const digitalSticker = isStickerId(raw.digitalSticker) ? raw.digitalSticker : undefined
-  const shopSticker = isStickerId(raw.shopSticker) ? raw.shopSticker : undefined
-  const gridSticker = isStickerId(raw.gridSticker) ? raw.gridSticker : undefined
-  return {
+
+  const out: Record<string, unknown> = {
     view,
     practice,
-    seesaw,
-    bowl,
-    frog,
-    ...(train ? { train } : {}),
-    ...(croc ? { croc } : {}),
-    ...(squirrel ? { squirrel } : {}),
-    ...(tenbox ? { tenbox } : {}),
-    ...(clock ? { clock } : {}),
-    ...(digital ? { digital } : {}),
-    ...(shop ? { shop } : {}),
-    ...(grid ? { grid } : {}),
-    ...(seesawSticker ? { seesawSticker } : {}),
-    ...(bowlSticker ? { bowlSticker } : {}),
-    ...(frogSticker ? { frogSticker } : {}),
-    ...(trainSticker ? { trainSticker } : {}),
-    ...(crocSticker ? { crocSticker } : {}),
-    ...(squirrelSticker ? { squirrelSticker } : {}),
-    ...(tenboxSticker ? { tenboxSticker } : {}),
-    ...(clockSticker ? { clockSticker } : {}),
-    ...(digitalSticker ? { digitalSticker } : {}),
-    ...(shopSticker ? { shopSticker } : {}),
-    ...(gridSticker ? { gridSticker } : {}),
+    seesaw: parsedExtra.seesaw ?? null,
+    bowl: parsedExtra.bowl ?? null,
+    frog: parsedExtra.frog ?? null,
   }
+  for (const kind of EXTRA_PLAY_KINDS) {
+    if (!CORE_ALWAYS_KEYS.has(kind) && parsedExtra[kind]) {
+      out[kind] = parsedExtra[kind]
+    }
+    const sk = stickerKeyOf(kind)
+    if (isStickerId(raw[sk])) {
+      out[sk] = raw[sk]
+    }
+  }
+  return out as PlaySnapshot
 }
 
 export function livePractice(state: {
@@ -947,39 +558,8 @@ export function livePractice(state: {
   }
 }
 
-export function gameViewFrom(
-  view: string,
-  openedView: string | null,
-  settled: boolean,
-): GameView {
-  const source = view === 'settings' ? openedView ?? (settled ? 'complete' : 'practice') : view
-  if (
-    source === 'practice' ||
-    source === 'complete' ||
-    source === 'seesaw' ||
-    source === 'seesawComplete' ||
-    source === 'bowl' ||
-    source === 'bowlComplete' ||
-    source === 'frog' ||
-    source === 'frogComplete' ||
-    source === 'train' ||
-    source === 'trainComplete' ||
-    source === 'croc' ||
-    source === 'crocComplete' ||
-    source === 'squirrel' ||
-    source === 'squirrelComplete' ||
-    source === 'tenbox' ||
-    source === 'tenboxComplete' ||
-    source === 'clock' ||
-    source === 'clockComplete' ||
-    source === 'digital' ||
-    source === 'digitalComplete' ||
-    source === 'shop' ||
-    source === 'shopComplete' ||
-    source === 'grid' ||
-    source === 'gridComplete'
-  ) {
-    return source
-  }
+export function gameViewFrom(view: string, openedView: string | null, settled: boolean): GameView {
+  const source = view === 'settings' ? (openedView ?? (settled ? 'complete' : 'practice')) : view
+  if (isGameView(source)) return source
   return settled ? 'complete' : 'practice'
 }

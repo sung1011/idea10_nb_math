@@ -32,11 +32,7 @@ function pipList(count: number) {
   <section class="train-view" data-train-view>
     <progress-label :index="play.index" :total="play.problems.length" />
 
-    <train-stage
-      :play="play"
-      @uncouple="emit('car', $event)"
-      @help="emit('help')"
-    />
+    <train-stage :play="play" @uncouple="emit('car', $event)" @help="emit('help')" />
 
     <div class="depot" data-train-depot :class="{ invite: needCars }">
       <button

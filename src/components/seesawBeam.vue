@@ -66,7 +66,15 @@ function dots(count: number) {
         <path d="M24 64 L33 22" stroke="#ad7239" stroke-width="2.2" stroke-linecap="round" opacity="0.6" />
         <path d="M52 64 L43 22" stroke="#ad7239" stroke-width="2.2" stroke-linecap="round" opacity="0.6" />
         <circle cx="38" cy="17" r="6.5" fill="#f6c453" stroke="#3b2a1a" stroke-width="2.4" />
-        <line x1="35.5" y1="19.5" x2="40.5" y2="14.5" stroke="#8f6118" stroke-width="1.8" stroke-linecap="round" />
+        <line
+          x1="35.5"
+          y1="19.5"
+          x2="40.5"
+          y2="14.5"
+          stroke="#8f6118"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
       </svg>
     </div>
 
@@ -79,7 +87,14 @@ function dots(count: number) {
     >
       <svg v-if="motion === 'cheer'" class="mark" viewBox="0 0 80 80">
         <circle cx="40" cy="40" r="34" fill="#37b24d" stroke="#1e5c2a" stroke-width="4" />
-        <path d="M18 26 A26 26 0 0 1 56 16" fill="none" stroke="#8ce99a" stroke-width="4" stroke-linecap="round" opacity="0.7" />
+        <path
+          d="M18 26 A26 26 0 0 1 56 16"
+          fill="none"
+          stroke="#8ce99a"
+          stroke-width="4"
+          stroke-linecap="round"
+          opacity="0.7"
+        />
         <path
           d="M24 42 L36 54 L58 26"
           fill="none"
@@ -91,20 +106,46 @@ function dots(count: number) {
       </svg>
       <svg v-else class="mark" viewBox="0 0 80 80">
         <circle cx="40" cy="40" r="34" fill="#f08c00" stroke="#9c4a00" stroke-width="4" />
-        <path d="M52 26 A18 18 0 1 0 54 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" />
+        <path
+          d="M52 26 A18 18 0 1 0 54 50"
+          fill="none"
+          stroke="#fff"
+          stroke-width="7"
+          stroke-linecap="round"
+        />
         <path d="M48 14 L62 30 L44 30 Z" fill="#fff" />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s1" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s2" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s3" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s4" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
     </div>
   </div>
@@ -166,7 +207,9 @@ function dots(count: number) {
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #ecc089 0%, #cf9557 60%, #b1783c 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 248, 232, 0.7), 0 2px 4px rgba(59, 42, 26, 0.18);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 248, 232, 0.7),
+    0 2px 4px rgba(59, 42, 26, 0.18);
 }
 
 .pan {
@@ -209,7 +252,9 @@ function dots(count: number) {
   border: 2.2px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
-  box-shadow: inset 0 1.5px 0 #ffffff, 0 2px 0 #9e764e;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    0 2px 0 #9e764e;
   font-size: 1.32rem;
   font-weight: 800;
   line-height: 1.15;

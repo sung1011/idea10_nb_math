@@ -1,9 +1,4 @@
-import {
-  DEFAULT_DIFFICULTY,
-  ROUND_SIZE,
-  shuffle,
-  type DifficultyLevel,
-} from './makeProblem'
+import { DEFAULT_DIFFICULTY, ROUND_SIZE, shuffle, type DifficultyLevel } from './makeProblem'
 
 export type GridSlot = 'top' | 'left' | 'center' | 'right' | 'bottom'
 
@@ -59,7 +54,12 @@ export function isGridProblem(raw: unknown): raw is GridProblem {
     if (typeof step !== 'number' || !Number.isInteger(step) || step === 0 || Math.abs(step) > 10) {
       return false
     }
-    if (typeof missingIndex !== 'number' || !Number.isInteger(missingIndex) || missingIndex < 2 || missingIndex > 4) {
+    if (
+      typeof missingIndex !== 'number' ||
+      !Number.isInteger(missingIndex) ||
+      missingIndex < 2 ||
+      missingIndex > 4
+    ) {
       return false
     }
     for (let i = 0; i < 5; i += 1) {

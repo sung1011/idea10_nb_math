@@ -105,9 +105,27 @@ function restartNow() {
     <div class="tool-row">
       <button type="button" class="hint-btn" @click="onHintClick">
         <svg class="cube-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <polygon points="12,3 21,8 12,13 3,8" fill="#52cfc0" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
-          <polygon points="3,8 12,13 12,21 3,16" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
-          <polygon points="12,13 21,8 21,16 12,21" fill="#1d7066" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
+          <polygon
+            points="12,3 21,8 12,13 3,8"
+            fill="#52cfc0"
+            stroke="#3b2a1a"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="3,8 12,13 12,21 3,16"
+            fill="#2a9d8f"
+            stroke="#3b2a1a"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="12,13 21,8 21,16 12,21"
+            fill="#1d7066"
+            stroke="#3b2a1a"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
         </svg>
         <span>{{ showHint ? '收起积木' : '看积木' }}</span>
       </button>
@@ -185,14 +203,7 @@ function restartNow() {
         >
           换新题
         </button>
-        <button
-          type="button"
-          class="mini-action"
-          data-range-close
-          @click="commitAndClose"
-        >
-          收起
-        </button>
+        <button type="button" class="mini-action" data-range-close @click="commitAndClose">收起</button>
       </div>
     </div>
 

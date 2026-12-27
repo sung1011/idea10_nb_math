@@ -1040,15 +1040,15 @@ describe('盖碗会话', () => {
     }
     expect(mid.state.view).toBe('bowlComplete')
     expect(mid.state.stats.bowlRoundsCompleted).toBe(1)
-    const sticker = mid.state.bowlSticker
+    const sticker = mid.state.stickers.bowl
     mid.switchPlay('practice')
     mid.switchPlay('bowl')
     expect(mid.state.view).toBe('bowlComplete')
-    expect(mid.state.bowlSticker).toBe(sticker)
+    expect(mid.state.stickers.bowl).toBe(sticker)
     expect(mid.state.stats.bowlRoundsCompleted).toBe(1)
     const again = createAppSession({ storage, rng: mulberry32(115), reducedMotion: () => true })
     expect(again.state.view).toBe('bowlComplete')
-    expect(again.state.bowlSticker).toBe(sticker)
+    expect(again.state.stickers.bowl).toBe(sticker)
     expect(again.state.stats.bowlRoundsCompleted).toBe(1)
     expect(again.state.stickerBag.next).toBe(1)
   })
@@ -1189,9 +1189,9 @@ describe('贴纸奖励', () => {
   }
 
   function awardOf(session: ReturnType<typeof createAppSession>) {
-    if (session.state.view === 'complete') return session.state.stickerId
-    if (session.state.view === 'seesawComplete') return session.state.seesawSticker
-    if (session.state.view === 'bowlComplete') return session.state.bowlSticker
+    if (session.state.view === 'complete') return session.state.stickers.practice
+    if (session.state.view === 'seesawComplete') return session.state.stickers.seesaw
+    if (session.state.view === 'bowlComplete') return session.state.stickers.bowl
     throw new Error(session.state.view)
   }
 
@@ -1248,23 +1248,23 @@ describe('贴纸奖励', () => {
     const storage = memoryStorage()
     const first = makeSession(storage, 202)
     finishPlay(first, 'practice')
-    const one = first.state.stickerId
+    const one = first.state.stickers.practice
     finishPlay(first, 'bowl')
-    const two = first.state.bowlSticker
+    const two = first.state.stickers.bowl
     expect(one).not.toBe(two)
     expect(first.state.stickerBag.next).toBe(2)
     first.switchPlay('practice')
     expect(first.state.view).toBe('complete')
-    expect(first.state.stickerId).toBe(one)
+    expect(first.state.stickers.practice).toBe(one)
     first.switchPlay('bowl')
     expect(first.state.view).toBe('bowlComplete')
-    expect(first.state.bowlSticker).toBe(two)
+    expect(first.state.stickers.bowl).toBe(two)
     expect(first.state.stickerBag.next).toBe(2)
     const again = makeSession(storage, 203)
     expect(again.state.stickerBag.next).toBe(2)
     expect(again.state.stickerBag.order).toEqual(first.state.stickerBag.order)
     finishPlay(again, 'seesaw')
-    expect(again.state.seesawSticker).toBe(first.state.stickerBag.order[2])
+    expect(again.state.stickers.seesaw).toBe(first.state.stickerBag.order[2])
     expect(again.state.stickerBag.next).toBe(3)
     expect(again.state.stats.roundsCompleted).toBe(1)
     expect(again.state.stats.bowlRoundsCompleted).toBe(1)
@@ -1277,7 +1277,7 @@ describe('贴纸奖励', () => {
     session.tapDigit('9')
     session.tapConfirm()
     finishRound(session)
-    const id = session.state.stickerId
+    const id = session.state.stickers.practice
     expect(id).toBeTruthy()
     expect(session.state.stats.stickerCount).toBe(1)
     session.tapConfirm()
@@ -1312,11 +1312,11 @@ describe('贴纸奖励', () => {
     })
     expect(restored.state.view).toBe('seesawComplete')
     expect(restored.state.stats.seesawRoundsCompleted).toBe(1)
-    expect(restored.state.seesawSticker).toBeTruthy()
+    expect(restored.state.stickers.seesaw).toBeTruthy()
     expect(restored.state.stickerBag.next).toBe(1)
     const third = createAppSession({ storage, rng: mulberry32(206), reducedMotion: () => true })
     expect(third.state.stats.seesawRoundsCompleted).toBe(1)
-    expect(third.state.seesawSticker).toBe(restored.state.seesawSticker)
+    expect(third.state.stickers.seesaw).toBe(restored.state.stickers.seesaw)
     expect(third.state.stickerBag.next).toBe(1)
   })
 
@@ -1350,7 +1350,7 @@ describe('贴纸奖励', () => {
     storage.setItem(STORAGE_KEY, JSON.stringify(disk))
     const loaded = createAppSession({ storage, rng: mulberry32(208), reducedMotion: () => true })
     expect(loaded.state.view).toBe('complete')
-    expect(loaded.state.stickerId).toBe('')
+    expect(loaded.state.stickers.practice).toBe('')
     expect(loaded.state.stickerEmoji).toBe('🌸')
     expect(loaded.state.seesaw?.index).toBe(2)
     expect(loaded.state.seesaw?.input).toBe('1')
@@ -1398,11 +1398,9 @@ describe('算式范围设置', () => {
     const bagNext = session.state.stickerBag.next
     session.anotherRound()
     expect(session.state.problems.some((item) => item.answer > 10 || item.a > 10)).toBe(true)
-    expect(
-      session.state.problems.every((item) =>
-        item.op === '+' ? item.answer <= 50 : item.a <= 50,
-      ),
-    ).toBe(true)
+    expect(session.state.problems.every((item) => (item.op === '+' ? item.answer <= 50 : item.a <= 50))).toBe(
+      true,
+    )
     expect(session.state.stickerBag.next).toBe(bagNext)
   })
 
@@ -1684,12 +1682,12 @@ describe('青蛙跳荷叶', () => {
     }
     expect(session.state.view).toBe('frogComplete')
     expect(session.state.stats.frogRoundsCompleted).toBe(1)
-    expect(session.state.frogSticker).toBeTruthy()
+    expect(session.state.stickers.frog).toBeTruthy()
     expect(session.state.stickerBag.next).toBe(1)
     const again = createAppSession({ storage, rng: mulberry32(416), reducedMotion: () => true })
     expect(again.state.view).toBe('frogComplete')
     expect(again.state.stats.frogRoundsCompleted).toBe(1)
-    expect(again.state.frogSticker).toBe(session.state.frogSticker)
+    expect(again.state.stickers.frog).toBe(session.state.stickers.frog)
     again.switchPlay('practice')
     again.switchPlay('frog')
     expect(again.state.view).toBe('frogComplete')
@@ -1728,6 +1726,3 @@ describe('青蛙跳荷叶', () => {
     expect(loaded.state.view).toBe('frog')
   })
 })
-
-
-

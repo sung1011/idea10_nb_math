@@ -53,12 +53,7 @@ export function isZeroRelated(problem: Problem): boolean {
   return problem.a === 0 || problem.b === 0 || problem.answer === 0
 }
 
-export function isProblemInScope(
-  problem: Problem,
-  mode: Mode,
-  max: number,
-  allowZero: boolean,
-): boolean {
+export function isProblemInScope(problem: Problem, mode: Mode, max: number, allowZero: boolean): boolean {
   if (mode === 'add' && problem.op !== '+') return false
   if (mode === 'sub' && problem.op !== '-') return false
   if (!allowZero && isZeroRelated(problem)) return false
@@ -201,7 +196,7 @@ function matchesDifficulty(problem: Problem, difficulty: DifficultyLevel, max: n
     const easyCap = Math.max(10, Math.ceil(max * 0.7))
     if (top > easyCap) return false
     if (problem.op === '+') return (problem.a % 10) + (problem.b % 10) < 10
-    return (problem.a % 10) >= (problem.b % 10)
+    return problem.a % 10 >= problem.b % 10
   }
   // difficulty === 3
   if (isZeroRelated(problem)) return false
@@ -210,7 +205,7 @@ function matchesDifficulty(problem: Problem, difficulty: DifficultyLevel, max: n
   }
   if (top < 11) return false
   if (problem.op === '+') return (problem.a % 10) + (problem.b % 10) >= 10
-  return (problem.a % 10) < (problem.b % 10)
+  return problem.a % 10 < problem.b % 10
 }
 
 function preferPoolByDifficulty(
@@ -348,10 +343,24 @@ export function makeRound(
     return sampleLargeRange(mode, count, rng, max, allowZero, seeds, difficulty)
   }
 
-  const baseAdds = allowZero ? allAddProblems(max) : allAddProblems(max).filter((item) => !isZeroRelated(item))
-  const baseSubs = allowZero ? allSubProblems(max) : allSubProblems(max).filter((item) => !isZeroRelated(item))
-  const adds = preferPoolByDifficulty(baseAdds, mode === 'mix' ? Math.ceil(count / 2) : count, difficulty, max)
-  const subs = preferPoolByDifficulty(baseSubs, mode === 'mix' ? Math.ceil(count / 2) : count, difficulty, max)
+  const baseAdds = allowZero
+    ? allAddProblems(max)
+    : allAddProblems(max).filter((item) => !isZeroRelated(item))
+  const baseSubs = allowZero
+    ? allSubProblems(max)
+    : allSubProblems(max).filter((item) => !isZeroRelated(item))
+  const adds = preferPoolByDifficulty(
+    baseAdds,
+    mode === 'mix' ? Math.ceil(count / 2) : count,
+    difficulty,
+    max,
+  )
+  const subs = preferPoolByDifficulty(
+    baseSubs,
+    mode === 'mix' ? Math.ceil(count / 2) : count,
+    difficulty,
+    max,
+  )
 
   if (seeds.length === 0) {
     if (mode === 'add' || mode === 'sub') {
@@ -385,7 +394,9 @@ export function makeRound(
 
   if (mode === 'mix') {
     if (!picked.some((item) => item.op === '+') && picked.length < count) {
-      const pool = adds.filter((item) => !pickedKeys.has(problemKey(item)) && (!usedZero || !isZeroRelated(item)))
+      const pool = adds.filter(
+        (item) => !pickedKeys.has(problemKey(item)) && (!usedZero || !isZeroRelated(item)),
+      )
       if (pool.length > 0) {
         const addOne = pickOnePreferNormal(pool, rng)
         picked.push(addOne)
@@ -394,7 +405,9 @@ export function makeRound(
       }
     }
     if (!picked.some((item) => item.op === '-') && picked.length < count) {
-      const pool = subs.filter((item) => !pickedKeys.has(problemKey(item)) && (!usedZero || !isZeroRelated(item)))
+      const pool = subs.filter(
+        (item) => !pickedKeys.has(problemKey(item)) && (!usedZero || !isZeroRelated(item)),
+      )
       if (pool.length > 0) {
         const subOne = pickOnePreferNormal(pool, rng)
         picked.push(subOne)
@@ -408,9 +421,9 @@ export function makeRound(
   const remainPool = fullPool.filter((item) => !pickedKeys.has(problemKey(item)))
   const needed = count - picked.length
   if (needed <= 0) return shuffle(picked.slice(0, count), rng)
-  const fallbackPool = (mode === 'add' ? baseAdds : mode === 'sub' ? baseSubs : [...baseAdds, ...baseSubs]).filter(
-    (item) => !pickedKeys.has(problemKey(item)),
-  )
+  const fallbackPool = (
+    mode === 'add' ? baseAdds : mode === 'sub' ? baseSubs : [...baseAdds, ...baseSubs]
+  ).filter((item) => !pickedKeys.has(problemKey(item)))
   const sourcePool = remainPool.length >= needed ? remainPool : fallbackPool
   const rest = allowZero
     ? sampleWithZeroCap(sourcePool, needed, rng, usedZero)

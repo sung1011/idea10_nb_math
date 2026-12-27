@@ -27,10 +27,16 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
-      - name: Test
-        run: npm test
+      - name: Lint
+        run: npm run lint
+      - name: Format check
+        run: npm run format:check
+      - name: Test & Coverage
+        run: npm run test:coverage
       - name: Build
         run: npm run build
+      - name: E2E Smoke (12 modes)
+        run: npm run test:e2e
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Upload Pages artifact

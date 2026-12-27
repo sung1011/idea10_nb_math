@@ -86,7 +86,9 @@ h1 {
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #9f7952;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #9f7952;
   font-size: 0.96rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;

@@ -37,8 +37,7 @@ export function createVersionChecker(options: {
   const storage = options.storage ?? localStorage
   const locationHref = options.locationHref ?? (() => window.location.href)
   const replace = options.replace ?? ((href: string) => window.location.replace(href))
-  const replaceState =
-    options.replaceState ?? ((url: string) => window.history.replaceState(null, '', url))
+  const replaceState = options.replaceState ?? ((url: string) => window.history.replaceState(null, '', url))
 
   const pending = ref<VersionGroup[]>([])
   const history = ref<VersionGroup[]>([])

@@ -7,12 +7,7 @@ import type { CrocProblem } from './crocProblem'
 import { localDateKey } from './dailyPlay'
 import type { DigitalProblem } from './digitalProblem'
 import type { GridProblem } from './gridProblem'
-import {
-  DEFAULT_DIFFICULTY,
-  MISSED_POOL_LIMIT,
-  type DifficultyLevel,
-  type Problem,
-} from './makeProblem'
+import { DEFAULT_DIFFICULTY, MISSED_POOL_LIMIT, type DifficultyLevel, type Problem } from './makeProblem'
 import { isPlayKind, PLAY_OPTIONS, type PlayKind } from './playKind'
 import type { ShopProblem } from './shopProblem'
 import type { SquirrelProblem } from './squirrelProblem'
@@ -171,7 +166,7 @@ export function mistakeTagForMath(problem: Problem): string {
     if (problem.answer > 10) return '大数加法'
     return '10以内加法'
   }
-  if (problem.a > 10 && (problem.a % 10) < (problem.b % 10)) return '退位减法'
+  if (problem.a > 10 && problem.a % 10 < problem.b % 10) return '退位减法'
   if (problem.a > 10) return '大数减法'
   return '10以内减法'
 }
@@ -461,7 +456,7 @@ export function buildLearningReport(
     if (dayHasRounds) activeDates.add(bucket.date)
   }
 
-  let pendingMissedTotal = options.practiceMissedCount ?? (store.missed.practice?.length ?? 0)
+  let pendingMissedTotal = options.practiceMissedCount ?? store.missed.practice?.length ?? 0
   for (const opt of PLAY_OPTIONS) {
     if (opt.id === 'practice') continue
     pendingMissedTotal += store.missed[opt.id]?.length ?? 0

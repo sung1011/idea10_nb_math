@@ -17,13 +17,22 @@ export type InstallListener = {
 export function createInstallController(options: {
   env?: () => InstallEnv
   target?: InstallListener
-  matchMedia?: (query: string) => { matches: boolean; addEventListener?: (type: string, handler: () => void) => void; removeEventListener?: (type: string, handler: () => void) => void }
+  matchMedia?: (query: string) => {
+    matches: boolean
+    addEventListener?: (type: string, handler: () => void) => void
+    removeEventListener?: (type: string, handler: () => void) => void
+  }
 }) {
-  const envOf = options.env ?? (() => ({
-    userAgent: typeof navigator === 'undefined' ? '' : navigator.userAgent,
-    standaloneFlag: typeof navigator !== 'undefined' && 'standalone' in navigator ? Boolean((navigator as Navigator & { standalone?: boolean }).standalone) : false,
-    matchMedia: typeof window === 'undefined' ? undefined : (query: string) => window.matchMedia(query),
-  }))
+  const envOf =
+    options.env ??
+    (() => ({
+      userAgent: typeof navigator === 'undefined' ? '' : navigator.userAgent,
+      standaloneFlag:
+        typeof navigator !== 'undefined' && 'standalone' in navigator
+          ? Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+          : false,
+      matchMedia: typeof window === 'undefined' ? undefined : (query: string) => window.matchMedia(query),
+    }))
   const target = options.target ?? (typeof window === 'undefined' ? undefined : window)
 
   const deferred = ref<BeforeInstallPromptLike | null>(null)

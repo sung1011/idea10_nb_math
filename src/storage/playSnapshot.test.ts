@@ -224,7 +224,9 @@ describe('parsePlay', () => {
     expect(legacy?.frog).toBeNull()
     expect(legacy?.seesaw?.problems).toHaveLength(10)
 
-    const zeros = problems.map((item, index) => (index === 0 ? { a: 5, b: 5, op: '-' as const, answer: 0 } : item))
+    const zeros = problems.map((item, index) =>
+      index === 0 ? { a: 5, b: 5, op: '-' as const, answer: 0 } : item,
+    )
     const dropped = parsePlay(
       {
         view: 'frog',

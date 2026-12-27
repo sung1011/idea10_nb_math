@@ -3,12 +3,7 @@ import { computed } from 'vue'
 import digitalStage from '../components/digitalStage.vue'
 import progressLabel from '../components/progressLabel.vue'
 import { currentDigitalProblem, type DigitalPlay } from '../logic/digitalMove'
-import {
-  digitalKey,
-  formatDigitalChinese,
-  formatDigitalSub,
-  type DigitalTime,
-} from '../logic/digitalProblem'
+import { digitalKey, formatDigitalChinese, formatDigitalSub, type DigitalTime } from '../logic/digitalProblem'
 
 const props = defineProps<{
   play: DigitalPlay
@@ -69,8 +64,24 @@ function miniMinuteAngle(t: DigitalTime): number {
         <svg class="mini-dial" viewBox="0 0 40 40" aria-hidden="true">
           <circle cx="20" cy="20" r="17.5" fill="#fffdf6" stroke="#3b2a1a" stroke-width="2.4" />
           <line x1="20" y1="5.2" x2="20" y2="7.8" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
-          <line x1="34.8" y1="20" x2="32.2" y2="20" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
-          <line x1="20" y1="34.8" x2="20" y2="32.2" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
+          <line
+            x1="34.8"
+            y1="20"
+            x2="32.2"
+            y2="20"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <line
+            x1="20"
+            y1="34.8"
+            x2="20"
+            y2="32.2"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
           <line x1="5.2" y1="20" x2="7.8" y2="20" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
           <g :transform="`rotate(${miniMinuteAngle(choice)} 20 20)`">
             <line

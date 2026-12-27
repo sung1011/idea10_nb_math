@@ -41,13 +41,7 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
     <shop-stage :play="play" @remove="emit('removeCoin', $event)" @speak="emit('speak')" />
 
     <div class="tool-row">
-      <button
-        type="button"
-        class="tool-btn"
-        data-shop-hint
-        :disabled="disabled"
-        @click="emit('hint')"
-      >
+      <button type="button" class="tool-btn" data-shop-hint :disabled="disabled" @click="emit('hint')">
         <span>{{ play.showHint ? '隐藏托盘总额' : '数一数已放多少' }}</span>
       </button>
       <button
@@ -67,8 +61,20 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
         @click="emit('speak')"
       >
         <svg class="speak-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="#f4a261" stroke="#3b2a1a" stroke-width="2" stroke-linejoin="round" />
-          <path d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
+          <path
+            d="M4 9.5h4l5-4.5v14l-5-4.5H4z"
+            fill="#f4a261"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12"
+            fill="none"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
         </svg>
       </button>
       <div class="seg-group" role="group" aria-label="小卖部题型">
@@ -136,7 +142,9 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
   border: 2.3px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 2.5px 0 #9f7952;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 2.5px 0 #9f7952;
   font-size: 0.88rem;
   font-weight: 800;
 }
@@ -154,7 +162,9 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
   border: 2.3px solid var(--line);
   border-radius: 50%;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 2.5px 0 #9f7952;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 2.5px 0 #9f7952;
 }
 
 .speak-btn:active {
@@ -210,19 +220,25 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
   border: 2.6px solid var(--line);
   border-radius: 20px;
   background: linear-gradient(180deg, #fff4bf 0%, #f4c24f 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.72), 0 4px 0 #9f7024;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    0 4px 0 #9f7024;
   font-variant-numeric: tabular-nums;
 }
 
 .coin-btn[data-shop-coin='5'] {
   background: linear-gradient(180deg, #ffd7b5 0%, #f19655 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 4px 0 #9b5121;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    0 4px 0 #9b5121;
 }
 
 .coin-btn[data-shop-coin='10'] {
   background: linear-gradient(180deg, #98ece1 0%, #37b4a5 100%);
   color: #fffdf8;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #1c6b61;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 4px 0 #1c6b61;
 }
 
 .coin-btn:active:not(:disabled) {
@@ -252,7 +268,9 @@ const disabled = computed(() => props.play.moving || props.play.locked || props.
   font-size: 1.6rem;
   font-weight: 900;
   letter-spacing: 0.05em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 rgba(59, 42, 26, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 3px 0 rgba(59, 42, 26, 0.28);
 }
 
 .confirm-btn.ready {

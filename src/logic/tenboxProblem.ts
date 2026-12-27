@@ -41,14 +41,7 @@ export function isTenboxProblem(raw: unknown): raw is TenboxProblem {
   }
   if (op === '-') {
     return (
-      a >= 11 &&
-      a <= 18 &&
-      b >= 2 &&
-      b <= 9 &&
-      a % 10 < b &&
-      answer === a - b &&
-      answer >= 2 &&
-      answer <= 9
+      a >= 11 && a <= 18 && b >= 2 && b <= 9 && a % 10 < b && answer === a - b && answer >= 2 && answer <= 9
     )
   }
   return false
@@ -92,9 +85,7 @@ function filterTenboxPool(
   if (difficulty === 2) return pool
   if (op === '+') {
     const filtered =
-      difficulty === 1
-        ? pool.filter((p) => p.a >= 8)
-        : pool.filter((p) => p.a <= 8 && p.b >= 5)
+      difficulty === 1 ? pool.filter((p) => p.a >= 8) : pool.filter((p) => p.a <= 8 && p.b >= 5)
     return filtered.length >= 6 ? filtered : pool
   }
   const filtered =

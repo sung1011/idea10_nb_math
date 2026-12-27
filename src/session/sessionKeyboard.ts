@@ -4,6 +4,7 @@ import type { CrocSign } from '../logic/crocProblem'
 import { currentDigitalProblem } from '../logic/digitalMove'
 import { digitalKey } from '../logic/digitalProblem'
 import { frogStart } from '../logic/frogProblem'
+import { extraCompleteKindOf, type ExtraPlayKind } from '../logic/modeRegistry'
 import type { ShopCoin } from '../logic/shopProblem'
 import { currentTrainProblem } from '../logic/trainMove'
 import { isEditableTarget, type AppState } from './sessionSnapshot'
@@ -54,6 +55,26 @@ export type SessionKeyActions = {
   anotherGrid(): void
 }
 
+function dispatchKeypad(
+  event: KeyboardEvent,
+  handlers: { digit: (d: string) => void; del: () => void; confirm: () => void },
+): void {
+  if (event.key >= '0' && event.key <= '9') {
+    event.preventDefault()
+    handlers.digit(event.key)
+    return
+  }
+  if (event.key === 'Backspace' || event.key === 'Delete') {
+    event.preventDefault()
+    handlers.del()
+    return
+  }
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    handlers.confirm()
+  }
+}
+
 export function dispatchSessionKeydown(
   event: KeyboardEvent,
   state: AppState,
@@ -84,106 +105,58 @@ export function dispatchSessionKeydown(
     }
     return
   }
-  if (state.view === 'seesawComplete') {
+
+  const completeKind = extraCompleteKindOf(state.view)
+  if (completeKind) {
     if (event.key === 'Enter') {
       event.preventDefault()
-      actions.anotherSeesaw()
-    }
-    return
-  }
-  if (state.view === 'bowlComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherBowl()
-    }
-    return
-  }
-  if (state.view === 'frogComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherFrog()
-    }
-    return
-  }
-  if (state.view === 'trainComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherTrain()
-    }
-    return
-  }
-  if (state.view === 'crocComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherCroc()
-    }
-    return
-  }
-  if (state.view === 'squirrelComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherSquirrel()
-    }
-    return
-  }
-  if (state.view === 'tenboxComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherTenbox()
-    }
-    return
-  }
-  if (state.view === 'clockComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherClock()
-    }
-    return
-  }
-  if (state.view === 'digitalComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherDigital()
-    }
-    return
-  }
-  if (state.view === 'shopComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherShop()
-    }
-    return
-  }
-  if (state.view === 'gridComplete') {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.anotherGrid()
+      const anotherByKind: Record<ExtraPlayKind, () => void> = {
+        seesaw: actions.anotherSeesaw,
+        bowl: actions.anotherBowl,
+        frog: actions.anotherFrog,
+        train: actions.anotherTrain,
+        croc: actions.anotherCroc,
+        squirrel: actions.anotherSquirrel,
+        tenbox: actions.anotherTenbox,
+        clock: actions.anotherClock,
+        digital: actions.anotherDigital,
+        shop: actions.anotherShop,
+        grid: actions.anotherGrid,
+      }
+      anotherByKind[completeKind]()
     }
     return
   }
 
-  if (state.view === 'tenbox') {
-    if (event.key >= '0' && event.key <= '9') {
-      event.preventDefault()
-      actions.tenboxTapDigit(event.key)
-      return
-    }
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault()
-      actions.tenboxTapDelete()
-      return
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.tenboxTapConfirm()
-    }
+  const keypadMap = {
+    practice: { digit: actions.tapDigit, del: actions.tapDelete, confirm: actions.tapConfirm },
+    seesaw: {
+      digit: actions.seesawTapDigit,
+      del: actions.seesawTapDelete,
+      confirm: actions.seesawTapConfirm,
+    },
+    bowl: { digit: actions.bowlTapDigit, del: actions.bowlTapDelete, confirm: actions.bowlTapConfirm },
+    squirrel: {
+      digit: actions.squirrelTapDigit,
+      del: actions.squirrelTapDelete,
+      confirm: actions.squirrelTapConfirm,
+    },
+    tenbox: {
+      digit: actions.tenboxTapDigit,
+      del: actions.tenboxTapDelete,
+      confirm: actions.tenboxTapConfirm,
+    },
+    grid: { digit: actions.gridTapDigit, del: actions.gridTapDelete, confirm: actions.gridTapConfirm },
+  } as const
+
+  if (state.view in keypadMap) {
+    dispatchKeypad(event, keypadMap[state.view as keyof typeof keypadMap])
     return
   }
 
   if (state.view === 'clock' && state.clock) {
     if (event.key >= '1' && event.key <= '4') {
-      const idx = Number(event.key) - 1
-      const choice = currentClockProblem(state.clock).choices[idx]
+      const choice = currentClockProblem(state.clock).choices[Number(event.key) - 1]
       if (choice) {
         event.preventDefault()
         actions.clockChoose(clockKey(choice))
@@ -194,8 +167,7 @@ export function dispatchSessionKeydown(
 
   if (state.view === 'digital' && state.digital) {
     if (event.key >= '1' && event.key <= '4') {
-      const idx = Number(event.key) - 1
-      const choice = currentDigitalProblem(state.digital).choices[idx]
+      const choice = currentDigitalProblem(state.digital).choices[Number(event.key) - 1]
       if (choice) {
         event.preventDefault()
         actions.digitalChoose(digitalKey(choice))
@@ -205,19 +177,9 @@ export function dispatchSessionKeydown(
   }
 
   if (state.view === 'shop') {
-    if (event.key === '1') {
+    if (event.key === '1' || event.key === '5' || event.key === '0') {
       event.preventDefault()
-      actions.shopAddCoin(1)
-      return
-    }
-    if (event.key === '5') {
-      event.preventDefault()
-      actions.shopAddCoin(5)
-      return
-    }
-    if (event.key === '0') {
-      event.preventDefault()
-      actions.shopAddCoin(10)
+      actions.shopAddCoin(event.key === '0' ? 10 : (Number(event.key) as ShopCoin))
       return
     }
     if (event.key === 'Backspace' || event.key === 'Delete') {
@@ -228,42 +190,6 @@ export function dispatchSessionKeydown(
     if (event.key === 'Enter') {
       event.preventDefault()
       actions.shopConfirm()
-    }
-    return
-  }
-
-  if (state.view === 'grid') {
-    if (event.key >= '0' && event.key <= '9') {
-      event.preventDefault()
-      actions.gridTapDigit(event.key)
-      return
-    }
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault()
-      actions.gridTapDelete()
-      return
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.gridTapConfirm()
-    }
-    return
-  }
-
-  if (state.view === 'squirrel') {
-    if (event.key >= '0' && event.key <= '9') {
-      event.preventDefault()
-      actions.squirrelTapDigit(event.key)
-      return
-    }
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault()
-      actions.squirrelTapDelete()
-      return
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.squirrelTapConfirm()
     }
     return
   }
@@ -282,13 +208,9 @@ export function dispatchSessionKeydown(
     if (event.key >= '1' && event.key <= '9') {
       const targetVal = Number(event.key)
       const problem = currentTrainProblem(state.train)
-      const unpicked = problem.cars.find(
-        (car) => car.value === targetVal && !state.train!.picked.includes(car.id),
-      )
-      const pickedSame = problem.cars.find(
-        (car) => car.value === targetVal && state.train!.picked.includes(car.id),
-      )
-      const chosen = unpicked ?? pickedSame
+      const chosen =
+        problem.cars.find((car) => car.value === targetVal && !state.train!.picked.includes(car.id)) ??
+        problem.cars.find((car) => car.value === targetVal && state.train!.picked.includes(car.id))
       if (chosen) {
         event.preventDefault()
         actions.trainTapCar(chosen.id)
@@ -344,58 +266,5 @@ export function dispatchSessionKeydown(
       }
       actions.frogPick(next)
     }
-    return
-  }
-
-  if (state.view === 'bowl') {
-    if (event.key >= '0' && event.key <= '9') {
-      event.preventDefault()
-      actions.bowlTapDigit(event.key)
-      return
-    }
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault()
-      actions.bowlTapDelete()
-      return
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.bowlTapConfirm()
-    }
-    return
-  }
-
-  if (state.view === 'seesaw') {
-    if (event.key >= '0' && event.key <= '9') {
-      event.preventDefault()
-      actions.seesawTapDigit(event.key)
-      return
-    }
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault()
-      actions.seesawTapDelete()
-      return
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      actions.seesawTapConfirm()
-    }
-    return
-  }
-
-  if (state.view !== 'practice') return
-  if (event.key >= '0' && event.key <= '9') {
-    event.preventDefault()
-    actions.tapDigit(event.key)
-    return
-  }
-  if (event.key === 'Backspace' || event.key === 'Delete') {
-    event.preventDefault()
-    actions.tapDelete()
-    return
-  }
-  if (event.key === 'Enter') {
-    event.preventDefault()
-    actions.tapConfirm()
   }
 }

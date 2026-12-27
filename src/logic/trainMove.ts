@@ -173,11 +173,13 @@ export function trainForDisk(play: TrainPlay): TrainPlay {
   copy.locked = false
   const validIds = new Set(currentTrainProblem(copy).cars.map((c) => c.id))
   const seen = new Set<string>()
-  copy.picked = copy.picked.filter((id) => {
-    if (!validIds.has(id) || seen.has(id)) return false
-    seen.add(id)
-    return true
-  }).slice(0, 2)
+  copy.picked = copy.picked
+    .filter((id) => {
+      if (!validIds.has(id) || seen.has(id)) return false
+      seen.add(id)
+      return true
+    })
+    .slice(0, 2)
   return copy
 }
 

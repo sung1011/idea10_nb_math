@@ -118,8 +118,8 @@ describe('小松鼠两步存松果视图与会话集成', () => {
     }
 
     expect(session.state.view).toBe('squirrelComplete')
-    expect(session.state.squirrelSticker).not.toBe('')
-    expect(session.unlockedStickers()).toContain(session.state.squirrelSticker)
+    expect(session.state.stickers.squirrel).not.toBe('')
+    expect(session.unlockedStickers()).toContain(session.state.stickers.squirrel)
     expect(session.state.stats.squirrelRoundsCompleted).toBe(1)
     expect(session.state.stats.squirrelFirstTryCorrect).toBe(10)
     expect(session.state.stats.squirrelHintCount).toBe(1)
@@ -127,7 +127,7 @@ describe('小松鼠两步存松果视图与会话集成', () => {
     // 刷新恢复仍是 squirrelComplete 且贴纸与统计不变
     const reloaded = createAppSession({ storage, rng: mulberry32(77), reducedMotion: () => true })
     expect(reloaded.state.view).toBe('squirrelComplete')
-    expect(reloaded.state.squirrelSticker).toBe(session.state.squirrelSticker)
+    expect(reloaded.state.stickers.squirrel).toBe(session.state.stickers.squirrel)
     expect(reloaded.state.stats.squirrelRoundsCompleted).toBe(1)
 
     // 家长切到纯连减模式且未有进行中进度时，重开新局全部为连减

@@ -45,7 +45,16 @@ const title = computed(() => `今天已经玩了 ${props.rounds} 轮啦！`)
           <circle cx="132" cy="18" r="11" fill="#f6c453" stroke="#3b2a1a" stroke-width="2" />
           <rect x="34" y="40" width="8" height="26" rx="3" fill="#b07f4a" stroke="#3b2a1a" stroke-width="2" />
           <circle cx="38" cy="32" r="18" fill="#6fbf73" stroke="#3b2a1a" stroke-width="2.2" />
-          <rect x="104" y="46" width="6" height="20" rx="3" fill="#b07f4a" stroke="#3b2a1a" stroke-width="2" />
+          <rect
+            x="104"
+            y="46"
+            width="6"
+            height="20"
+            rx="3"
+            fill="#b07f4a"
+            stroke="#3b2a1a"
+            stroke-width="2"
+          />
           <circle cx="107" cy="40" r="13" fill="#8bd18e" stroke="#3b2a1a" stroke-width="2.2" />
           <g transform="translate(70 42)">
             <circle r="15" fill="#fff4e4" stroke="#3b2a1a" stroke-width="2.2" />
@@ -62,7 +71,9 @@ const title = computed(() => `今天已经玩了 ${props.rounds} 轮啦！`)
       <p class="tip">眨眨眼，看看远处的绿树，<br />喝口水，休息一下吧～</p>
       <p class="goal" data-rest-limit>今日约定：{{ limit }} 轮</p>
 
-      <button ref="restBtn" type="button" class="rest" data-rest-ok @click="emit('rest')">好的，休息一下</button>
+      <button ref="restBtn" type="button" class="rest" data-rest-ok @click="emit('rest')">
+        好的，休息一下
+      </button>
 
       <button v-if="!asking" type="button" class="parent-link" data-rest-ask @click="askParent">
         家长：再玩一会儿

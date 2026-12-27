@@ -37,10 +37,7 @@ describe('倾角与开题', () => {
     expect(tiltDeg(play.right, seesawTarget(play.problems[0]!))).toBe(tiltDeg(3, 7))
     expect(tiltDeg(3, 7)).toBeGreaterThan(0)
     expect(play.settled).toBe(false)
-    const flat = createSeesawPlay([
-      { a: 5, b: 0, op: '+', answer: 5 },
-      ...addPlay().problems.slice(1),
-    ])
+    const flat = createSeesawPlay([{ a: 5, b: 0, op: '+', answer: 5 }, ...addPlay().problems.slice(1)])
     expect(tiltDeg(flat.right, seesawTarget(flat.problems[0]!))).toBe(0)
     expect(flat.settled).toBe(false)
     expect(confirmSeesaw(flat)).toBe('empty')
@@ -100,10 +97,7 @@ describe('选数与确定', () => {
     expect(confirmSeesaw(play)).toBe('wrong')
     expect(play.right).toBe(3)
     restoreSeesaw(play)
-    const sub = createSeesawPlay([
-      { a: 3, b: 1, op: '-', answer: 2 },
-      ...addPlay().problems.slice(1),
-    ])
+    const sub = createSeesawPlay([{ a: 3, b: 1, op: '-', answer: 2 }, ...addPlay().problems.slice(1)])
     tapSeesawDigit(sub, '9')
     expect(confirmSeesaw(sub)).toBe('wrong')
     expect(sub.right).toBe(3)

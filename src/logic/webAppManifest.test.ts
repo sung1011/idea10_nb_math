@@ -77,12 +77,12 @@ describe('主屏幕清单与图标', () => {
   })
 })
 
-describe('0.6.35 版本检测', () => {
-  it('旧构建 0.6.34 遇到远端 0.6.35 会提示；已是 0.6.35 不提示', () => {
+describe('0.6.36 版本检测', () => {
+  it('旧构建 0.6.35 遇到远端 0.6.36 会提示；已是 0.6.36 不提示', () => {
     const entries = parseVersions(JSON.parse(readFileSync(join(root, 'public/versions.json'), 'utf8')))
-    expect(entries[0]?.version).toBe('0.6.35')
+    expect(entries[0]?.version).toBe('0.6.36')
     const groups = groupVersions(entries)
-    expect(pendingGroups(groups, '0.6.34').map((item) => item.version)[0]).toBe('0.6.35')
-    expect(pendingGroups(groups, '0.6.35')).toEqual([])
+    expect(pendingGroups(groups, '0.6.35').map((item) => item.version)[0]).toBe('0.6.36')
+    expect(pendingGroups(groups, '0.6.36')).toEqual([])
   })
 })

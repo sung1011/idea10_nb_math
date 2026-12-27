@@ -1,9 +1,4 @@
-import {
-  DEFAULT_DIFFICULTY,
-  ROUND_SIZE,
-  shuffle,
-  type DifficultyLevel,
-} from './makeProblem'
+import { DEFAULT_DIFFICULTY, ROUND_SIZE, shuffle, type DifficultyLevel } from './makeProblem'
 
 export type ClockTime = {
   hour: number // 1..12
@@ -64,7 +59,7 @@ export function isClockProblem(raw: unknown): raw is ClockProblem {
 }
 
 function wrapHour(h: number): number {
-  const m = ((h - 1) % 12 + 12) % 12
+  const m = (((h - 1) % 12) + 12) % 12
   return m + 1
 }
 

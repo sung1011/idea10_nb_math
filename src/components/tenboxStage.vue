@@ -54,11 +54,7 @@ const subRightCubes = computed(() => {
       <span class="op">{{ problem.op }}</span>
       <span class="num">{{ problem.b }}</span>
       <span class="op">=</span>
-      <span
-        class="blank"
-        :class="{ filled: play.input !== '', cheer: cheered }"
-        data-tenbox-blank
-      >
+      <span class="blank" :class="{ filled: play.input !== '', cheer: cheered }" data-tenbox-blank>
         {{ cheered ? problem.answer : play.input || '?' }}
       </span>
     </div>
@@ -295,7 +291,9 @@ const subRightCubes = computed(() => {
   border: 2px solid var(--line);
   display: grid;
   place-items: center;
-  transition: transform 0.22s ease, background 0.22s ease;
+  transition:
+    transform 0.22s ease,
+    background 0.22s ease;
 }
 
 .cell.empty {

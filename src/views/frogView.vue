@@ -24,15 +24,13 @@ const canJump = computed(
 </script>
 
 <template>
-  <section class="frog" v-if="problem">
+  <section v-if="problem" class="frog">
     <progress-label :index="play.index" :total="play.problems.length" />
     <p class="card" data-frog-card :data-op="problem.op" :aria-label="cardLabel">
       <span class="step" aria-hidden="true">{{ problem.op }}{{ problem.b }}</span>
     </p>
     <frog-pond :play="play" @pick="emit('pick', $event)" />
-    <button type="button" class="jump" data-frog-jump :disabled="!canJump" @click="emit('jump')">
-      跳！
-    </button>
+    <button type="button" class="jump" data-frog-jump :disabled="!canJump" @click="emit('jump')">跳！</button>
   </section>
 </template>
 

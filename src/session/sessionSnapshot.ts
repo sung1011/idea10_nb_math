@@ -19,49 +19,24 @@ import {
   type SquirrelPlay,
 } from '../logic/squirrelMove'
 import { makeSquirrelRound } from '../logic/squirrelProblem'
-import { isStickerId, parseStickerCounts, type StickerBag, type StickerId } from '../logic/stickerPool'
 import {
-  createTenboxPlay,
-  hasTenboxProgress,
-  tenboxForDisk,
-  type TenboxPlay,
-} from '../logic/tenboxMove'
+  EXTRA_PLAY_KINDS,
+  MODE_BY_KIND,
+  MODE_REGISTRY,
+  playKindOf,
+  stickerKeyOf,
+  type PlayKind,
+  type StickerMap,
+  type View,
+} from '../logic/modeRegistry'
+import { isStickerId, parseStickerCounts, type StickerBag } from '../logic/stickerPool'
+import { createTenboxPlay, hasTenboxProgress, tenboxForDisk, type TenboxPlay } from '../logic/tenboxMove'
 import { makeTenboxRound } from '../logic/tenboxProblem'
 import { hasTrainProgress, trainForDisk, type TrainPlay } from '../logic/trainMove'
 import { STORAGE_VERSION, type SaveData } from '../storage/appStorage'
-import {
-  emptyPractice,
-  gameViewFrom,
-  livePractice,
-  type PlaySnapshot,
-} from '../storage/playSnapshot'
+import { emptyPractice, gameViewFrom, livePractice, type PlaySnapshot } from '../storage/playSnapshot'
 
-export type View =
-  | 'practice'
-  | 'complete'
-  | 'settings'
-  | 'seesaw'
-  | 'seesawComplete'
-  | 'bowl'
-  | 'bowlComplete'
-  | 'frog'
-  | 'frogComplete'
-  | 'train'
-  | 'trainComplete'
-  | 'croc'
-  | 'crocComplete'
-  | 'squirrel'
-  | 'squirrelComplete'
-  | 'tenbox'
-  | 'tenboxComplete'
-  | 'clock'
-  | 'clockComplete'
-  | 'digital'
-  | 'digitalComplete'
-  | 'shop'
-  | 'shopComplete'
-  | 'grid'
-  | 'gridComplete'
+export type { View }
 
 export type AppState = {
   view: View
@@ -87,18 +62,7 @@ export type AppState = {
   settingsOpenedMode: Mode | null
   settingsOpenedView: View | null
   stickerEmoji: string
-  stickerId: StickerId | ''
-  seesawSticker: StickerId | ''
-  bowlSticker: StickerId | ''
-  frogSticker: StickerId | ''
-  trainSticker: StickerId | ''
-  crocSticker: StickerId | ''
-  squirrelSticker: StickerId | ''
-  tenboxSticker: StickerId | ''
-  clockSticker: StickerId | ''
-  digitalSticker: StickerId | ''
-  shopSticker: StickerId | ''
-  gridSticker: StickerId | ''
+  stickers: StickerMap
   stickerBag: StickerBag
   /** 今日已完成轮数（所有玩法合计） */
   todayRounds: number
@@ -159,21 +123,13 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export function totalCompletedRounds(stats: SaveData): number {
-  return (
-    stats.roundsCompleted +
-    stats.busTripsCompleted +
-    (stats.seesawRoundsCompleted ?? 0) +
-    (stats.bowlRoundsCompleted ?? 0) +
-    (stats.frogRoundsCompleted ?? 0) +
-    (stats.trainRoundsCompleted ?? 0) +
-    (stats.crocRoundsCompleted ?? 0) +
-    (stats.squirrelRoundsCompleted ?? 0) +
-    (stats.tenboxRoundsCompleted ?? 0) +
-    (stats.clockRoundsCompleted ?? 0) +
-    (stats.digitalRoundsCompleted ?? 0) +
-    (stats.shopRoundsCompleted ?? 0) +
-    (stats.gridRoundsCompleted ?? 0)
-  )
+  let total = stats.busTripsCompleted
+  const rec = stats as Record<string, unknown>
+  for (const mode of MODE_REGISTRY) {
+    const val = rec[mode.roundsStatKey]
+    if (typeof val === 'number') total += val
+  }
+  return total
 }
 
 export function statsOnly(data: SaveData): SaveData {
@@ -264,8 +220,8 @@ export function statsOnly(data: SaveData): SaveData {
   }
 }
 
-export function playProgressMap(state: AppState): Partial<Record<import('../logic/playKind').PlayKind, number>> {
-  const out: Partial<Record<import('../logic/playKind').PlayKind, number>> = {}
+export function playProgressMap(state: AppState): Partial<Record<PlayKind, number>> {
+  const out: Partial<Record<PlayKind, number>> = {}
   if (hasRoundProgress(state)) out.practice = state.index + 1
   if (state.seesaw && hasSeesawProgress(state.seesaw)) out.seesaw = state.seesaw.index + 1
   if (state.bowl && hasBowlProgress(state.bowl)) out.bowl = state.bowl.index + 1
@@ -287,43 +243,18 @@ export function buildPlaySnapshot(
   rng: () => number,
 ): PlaySnapshot {
   const pendingMode =
-    state.view === 'settings' &&
-    state.settingsOpenedMode != null &&
-    state.settingsOpenedMode !== state.mode
+    state.view === 'settings' && state.settingsOpenedMode != null && state.settingsOpenedMode !== state.mode
   const opened = state.settingsOpenedView
+  const openedKind = opened ? playKindOf(opened) : null
+  const resetOpened = pendingMode && openedKind != null && MODE_BY_KIND[openedKind].resetOnModeChange
   const view = gameViewFrom(
-    pendingMode && (opened === 'complete' || opened === 'practice')
-      ? 'practice'
-      : pendingMode && (opened === 'bowlComplete' || opened === 'bowl')
-        ? 'bowl'
-        : pendingMode && (opened === 'crocComplete' || opened === 'croc')
-          ? 'croc'
-          : pendingMode && (opened === 'squirrelComplete' || opened === 'squirrel')
-            ? 'squirrel'
-            : pendingMode && (opened === 'tenboxComplete' || opened === 'tenbox')
-              ? 'tenbox'
-              : state.view,
-    pendingMode &&
-      (opened === 'complete' ||
-        opened === 'bowlComplete' ||
-        opened === 'crocComplete' ||
-        opened === 'squirrelComplete' ||
-        opened === 'tenboxComplete')
-      ? opened === 'bowlComplete'
-        ? 'bowl'
-        : opened === 'crocComplete'
-          ? 'croc'
-          : opened === 'squirrelComplete'
-            ? 'squirrel'
-            : opened === 'tenboxComplete'
-              ? 'tenbox'
-              : 'practice'
-      : opened,
+    resetOpened ? openedKind : state.view,
+    resetOpened ? openedKind : opened,
     pendingMode ? false : state.settled,
   )
   const practice = pendingMode
     ? emptyPractice(state.mode, makePracticeRound(), state.stickerEmoji)
-    : livePractice(state)
+    : livePractice({ ...state, stickerId: state.stickers.practice })
   const seesaw = state.seesaw ? seesawForDisk(state.seesaw) : null
   const bowl = pendingMode
     ? state.bowl
@@ -359,7 +290,7 @@ export function buildPlaySnapshot(
   const digital = state.digital ? digitalForDisk(state.digital) : null
   const shop = state.shop ? shopForDisk(state.shop) : null
   const grid = state.grid ? gridForDisk(state.grid) : null
-  return {
+  const out: Record<string, unknown> = {
     view,
     practice,
     seesaw,
@@ -373,16 +304,10 @@ export function buildPlaySnapshot(
     ...(digital ? { digital } : {}),
     ...(shop ? { shop } : {}),
     ...(grid ? { grid } : {}),
-    ...(isStickerId(state.seesawSticker) ? { seesawSticker: state.seesawSticker } : {}),
-    ...(isStickerId(state.bowlSticker) ? { bowlSticker: state.bowlSticker } : {}),
-    ...(isStickerId(state.frogSticker) ? { frogSticker: state.frogSticker } : {}),
-    ...(isStickerId(state.trainSticker) ? { trainSticker: state.trainSticker } : {}),
-    ...(isStickerId(state.crocSticker) ? { crocSticker: state.crocSticker } : {}),
-    ...(isStickerId(state.squirrelSticker) ? { squirrelSticker: state.squirrelSticker } : {}),
-    ...(isStickerId(state.tenboxSticker) ? { tenboxSticker: state.tenboxSticker } : {}),
-    ...(isStickerId(state.clockSticker) ? { clockSticker: state.clockSticker } : {}),
-    ...(isStickerId(state.digitalSticker) ? { digitalSticker: state.digitalSticker } : {}),
-    ...(isStickerId(state.shopSticker) ? { shopSticker: state.shopSticker } : {}),
-    ...(isStickerId(state.gridSticker) ? { gridSticker: state.gridSticker } : {}),
   }
+  for (const kind of EXTRA_PLAY_KINDS) {
+    const id = state.stickers[kind]
+    if (isStickerId(id)) out[stickerKeyOf(kind)] = id
+  }
+  return out as PlaySnapshot
 }

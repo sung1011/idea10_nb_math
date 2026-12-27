@@ -1,9 +1,4 @@
-import {
-  DEFAULT_DIFFICULTY,
-  ROUND_SIZE,
-  shuffle,
-  type DifficultyLevel,
-} from './makeProblem'
+import { DEFAULT_DIFFICULTY, ROUND_SIZE, shuffle, type DifficultyLevel } from './makeProblem'
 
 export type ShopKind = 'pay' | 'change'
 export type ShopCoin = 1 | 5 | 10
@@ -12,16 +7,7 @@ export const SHOP_COINS: readonly ShopCoin[] = [1, 5, 10]
 export const SHOP_MAX_TRAY = 12
 
 export type ShopItemId =
-  | 'apple'
-  | 'cupcake'
-  | 'icecream'
-  | 'cookie'
-  | 'balloon'
-  | 'car'
-  | 'bear'
-  | 'juice'
-  | 'strawberry'
-  | 'pencil'
+  'apple' | 'cupcake' | 'icecream' | 'cookie' | 'balloon' | 'car' | 'bear' | 'juice' | 'strawberry' | 'pencil'
 
 export type ShopItemSpec = {
   id: ShopItemId
@@ -105,9 +91,7 @@ export function parseShopKey(
     const paid = Number(changeMatch[1]) as 10 | 20
     const price = Number(changeMatch[2])
     const target = paid - price
-    return price >= 1 && price < paid && target >= 1 && target <= 15
-      ? { kind: 'change', paid, price }
-      : null
+    return price >= 1 && price < paid && target >= 1 && target <= 15 ? { kind: 'change', paid, price } : null
   }
   return null
 }
@@ -212,8 +196,7 @@ export function makeShopRound(
     { paid: 20, price: 8 },
     { paid: 20, price: 9 },
   ]
-  const changeCandidates =
-    difficulty === 1 ? easyChange : difficulty === 3 ? hardChange : stdChange
+  const changeCandidates = difficulty === 1 ? easyChange : difficulty === 3 ? hardChange : stdChange
 
   let addedPay = 0
   for (const price of shuffle([...payPool, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18], rng)) {

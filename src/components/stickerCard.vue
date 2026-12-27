@@ -8,16 +8,46 @@ const props = defineProps<{
 }>()
 
 const src = computed(() => (isStickerId(props.stickerId) ? stickerUrl(props.stickerId) : ''))
-const mark = computed(() => (isStickerId(props.stickerId) ? props.stickerId : props.emoji ?? ''))
+const mark = computed(() => (isStickerId(props.stickerId) ? props.stickerId : (props.emoji ?? '')))
 </script>
 
 <template>
   <div class="showcase">
     <svg class="confetti" viewBox="0 0 280 220" aria-hidden="true">
-      <path d="M24 30 L28 39 L38 40 L30 47 L32 56 L24 51 L16 56 L18 47 L10 40 L20 39 Z" fill="#f6c453" stroke="#c98a24" stroke-width="1.4" stroke-linejoin="round" />
-      <path d="M256 36 L259 43 L267 44 L261 49 L263 56 L256 52 L249 56 L251 49 L245 44 L253 43 Z" fill="#f6c453" stroke="#c98a24" stroke-width="1.4" stroke-linejoin="round" />
-      <rect x="12" y="110" width="13" height="7" rx="2.5" transform="rotate(-24 12 110)" fill="#f2957b" opacity="0.85" />
-      <rect x="254" y="118" width="13" height="7" rx="2.5" transform="rotate(28 254 118)" fill="#6bc9bd" opacity="0.85" />
+      <path
+        d="M24 30 L28 39 L38 40 L30 47 L32 56 L24 51 L16 56 L18 47 L10 40 L20 39 Z"
+        fill="#f6c453"
+        stroke="#c98a24"
+        stroke-width="1.4"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M256 36 L259 43 L267 44 L261 49 L263 56 L256 52 L249 56 L251 49 L245 44 L253 43 Z"
+        fill="#f6c453"
+        stroke="#c98a24"
+        stroke-width="1.4"
+        stroke-linejoin="round"
+      />
+      <rect
+        x="12"
+        y="110"
+        width="13"
+        height="7"
+        rx="2.5"
+        transform="rotate(-24 12 110)"
+        fill="#f2957b"
+        opacity="0.85"
+      />
+      <rect
+        x="254"
+        y="118"
+        width="13"
+        height="7"
+        rx="2.5"
+        transform="rotate(28 254 118)"
+        fill="#6bc9bd"
+        opacity="0.85"
+      />
       <circle cx="26" cy="176" r="5" fill="#f4a261" opacity="0.8" />
       <circle cx="252" cy="178" r="5.5" fill="#f6c453" opacity="0.85" />
     </svg>

@@ -61,13 +61,13 @@ describe('⏱️ 电子表视图与会话集成', () => {
       session.flushDigitalMove()
     }
     expect(session.state.view).toBe('digitalComplete')
-    expect(session.state.digitalSticker).not.toBe('')
+    expect(session.state.stickers.digital).not.toBe('')
     expect(session.state.stats.digitalRoundsCompleted).toBe(1)
 
     // 刷新后恢复完成页与贴纸
     const reloaded = createAppSession({ storage, rng: mulberry32(43), reducedMotion: () => true })
     expect(reloaded.state.view).toBe('digitalComplete')
-    expect(reloaded.state.digitalSticker).toBe(session.state.digitalSticker)
+    expect(reloaded.state.stickers.digital).toBe(session.state.stickers.digital)
     expect(reloaded.state.stats.digitalRoundsCompleted).toBe(1)
 
     // 完成页按回车开新一局

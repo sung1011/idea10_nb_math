@@ -8,11 +8,14 @@
 
 ```bash
 npm install
-npm test
+npm run lint
+npm run format:check
+npm run test:coverage
 npm run build
+npm run test:e2e
 ```
 
-开发时在仓库根目录执行 `npx vite`，浏览器打开终端提示的地址（路径带 `/idea10_nb_math/`）。
+开发时在仓库根目录执行 `npx vite`，浏览器打开终端提示的地址（路径带 `/idea10_nb_math/`）。发布新版本可用 `npm run bump -- <version> "<更新说明>"` 一键同步 4 个版本文件。
 
 ## 说明
 

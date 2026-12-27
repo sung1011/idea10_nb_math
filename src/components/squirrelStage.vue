@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  currentSquirrelProblem,
-  squirrelDoorOpen,
-  type SquirrelPlay,
-} from '../logic/squirrelMove'
+import { currentSquirrelProblem, squirrelDoorOpen, type SquirrelPlay } from '../logic/squirrelMove'
 
 const props = defineProps<{
   play: SquirrelPlay
@@ -23,12 +19,7 @@ function countList(count: number) {
 </script>
 
 <template>
-  <div
-    class="squirrel-stage"
-    data-squirrel
-    :data-motion="play.motion"
-    :data-door="open ? 'open' : 'closed'"
-  >
+  <div class="squirrel-stage" data-squirrel :data-motion="play.motion" :data-door="open ? 'open' : 'closed'">
     <!-- 顶部三格故事木牌条：原有松果 → 第一步 → 第二步 = [?] -->
     <div class="story-board">
       <div class="story-ribbon" aria-live="polite">
@@ -44,7 +35,13 @@ function countList(count: number) {
             <svg class="mini-acorn" viewBox="0 0 20 22" aria-hidden="true">
               <path d="M10 1.5 V4.5" stroke="#5b3b1e" stroke-width="2.2" stroke-linecap="round" />
               <ellipse cx="10" cy="13.5" rx="6.2" ry="7" fill="#d99343" stroke="#3b2a1a" stroke-width="1.8" />
-              <path d="M3.2 8.8 C3.2 4.8 16.8 4.8 16.8 8.8 Z" fill="#7d4f28" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
+              <path
+                d="M3.2 8.8 C3.2 4.8 16.8 4.8 16.8 8.8 Z"
+                fill="#7d4f28"
+                stroke="#3b2a1a"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
             </svg>
             <span class="num">{{ problem.start }}</span>
           </span>
@@ -55,44 +52,27 @@ function countList(count: number) {
 
         <span class="arrow" aria-hidden="true">→</span>
 
-        <div
-          class="plaque step"
-          data-squirrel-step="1"
-          :data-op="problem.op1"
-        >
+        <div class="plaque step" data-squirrel-step="1" :data-op="problem.op1">
           <span class="step-tag" aria-hidden="true">①</span>
           <span class="num">{{ problem.op1 }}{{ problem.step1 }}</span>
         </div>
 
         <span class="arrow" aria-hidden="true">→</span>
 
-        <div
-          class="plaque step"
-          data-squirrel-step="2"
-          :data-op="problem.op2"
-        >
+        <div class="plaque step" data-squirrel-step="2" :data-op="problem.op2">
           <span class="step-tag" aria-hidden="true">②</span>
           <span class="num">{{ problem.op2 }}{{ problem.step2 }}</span>
         </div>
 
         <span class="eq-sign" aria-hidden="true">=</span>
 
-        <div
-          class="blank"
-          :class="{ filled: play.input !== '', cheer: open }"
-          data-squirrel-blank
-        >
+        <div class="blank" :class="{ filled: play.input !== '', cheer: open }" data-squirrel-blank>
           {{ open ? problem.answer : play.input || '?' }}
         </div>
       </div>
 
       <!-- 第一步记忆脚印桥：只提示第一步算完后的中间松果数 mid，绝不泄露最终答案 -->
-      <div
-        v-if="play.showHint"
-        class="mid-bridge"
-        data-squirrel-mid
-        :data-mid="problem.mid"
-      >
+      <div v-if="play.showHint" class="mid-bridge" data-squirrel-mid :data-mid="problem.mid">
         <svg class="bridge-arc" viewBox="0 0 112 18" aria-hidden="true">
           <path
             d="M8 2 C8 14, 52 14, 56 16 C60 14, 104 14, 104 2"
@@ -131,9 +111,7 @@ function countList(count: number) {
       <div class="scene-row">
         <!-- 左侧①号小松鼠 -->
         <div class="squirrel-actor left" :data-op="problem.op1">
-          <span class="actor-chip" :data-op="problem.op1">
-            ① {{ problem.op1 }}{{ problem.step1 }}
-          </span>
+          <span class="actor-chip" :data-op="problem.op1"> ① {{ problem.op1 }}{{ problem.step1 }} </span>
           <svg class="squirrel-svg" viewBox="0 0 92 94" aria-hidden="true">
             <g class="sticker-halo">
               <!-- 蓬松大尾巴 -->
@@ -164,8 +142,20 @@ function countList(count: number) {
               opacity="0.7"
             />
             <!-- 耳朵 -->
-            <path d="M39 22 L36 10 L47 18 Z" fill="#d9793b" stroke="#3b2a1a" stroke-width="2.3" stroke-linejoin="round" />
-            <path d="M55 20 L60 9 L63 22 Z" fill="#d9793b" stroke="#3b2a1a" stroke-width="2.3" stroke-linejoin="round" />
+            <path
+              d="M39 22 L36 10 L47 18 Z"
+              fill="#d9793b"
+              stroke="#3b2a1a"
+              stroke-width="2.3"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M55 20 L60 9 L63 22 Z"
+              fill="#d9793b"
+              stroke="#3b2a1a"
+              stroke-width="2.3"
+              stroke-linejoin="round"
+            />
             <!-- 身体与暖白肚皮 -->
             <ellipse cx="47" cy="60" rx="16.5" ry="19" fill="#e08344" stroke="#3b2a1a" stroke-width="2.5" />
             <ellipse cx="50" cy="62" rx="10.5" ry="13" fill="#fff5e4" />
@@ -179,17 +169,38 @@ function countList(count: number) {
             <circle cx="47.2" cy="31.7" r="0.8" fill="#ffffff" />
             <circle cx="58.2" cy="31.7" r="0.8" fill="#ffffff" />
             <ellipse cx="53" cy="35.8" rx="2.2" ry="1.6" fill="#5b341b" />
-            <path d="M49.5 39.2 Q53 42.2 56.5 39.2" fill="none" stroke="#3b2a1a" stroke-width="1.8" stroke-linecap="round" />
+            <path
+              d="M49.5 39.2 Q53 42.2 56.5 39.2"
+              fill="none"
+              stroke="#3b2a1a"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
             <!-- 小脚丫 -->
             <ellipse cx="41" cy="78.5" rx="6.5" ry="3.4" fill="#c96d32" stroke="#3b2a1a" stroke-width="2.1" />
             <ellipse cx="55" cy="78.5" rx="6.5" ry="3.4" fill="#c96d32" stroke="#3b2a1a" stroke-width="2.1" />
             <!-- 捧着的小松果 -->
             <g transform="translate(59, 47)">
               <ellipse cx="10" cy="12" rx="6.2" ry="7" fill="#e29d45" stroke="#3b2a1a" stroke-width="2.1" />
-              <path d="M3.2 7.5 C3.2 3.2 16.8 3.2 16.8 7.5 Z" fill="#7d4f28" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
+              <path
+                d="M3.2 7.5 C3.2 3.2 16.8 3.2 16.8 7.5 Z"
+                fill="#7d4f28"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
               <path d="M10 1.2 V3.8" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
             </g>
-            <ellipse cx="58" cy="56" rx="5.2" ry="3.4" transform="rotate(16 58 56)" fill="#e08344" stroke="#3b2a1a" stroke-width="2" />
+            <ellipse
+              cx="58"
+              cy="56"
+              rx="5.2"
+              ry="3.4"
+              transform="rotate(16 58 56)"
+              fill="#e08344"
+              stroke="#3b2a1a"
+              stroke-width="2"
+            />
           </svg>
         </div>
 
@@ -197,12 +208,7 @@ function countList(count: number) {
         <div class="oak-trunk">
           <div class="hollow-arch" :class="{ open }">
             <!-- 答对开门：展示 2×5 十格阵金色松果 -->
-            <div
-              v-if="open"
-              class="hollow-inside"
-              data-squirrel-acorns
-              :data-count="problem.answer"
-            >
+            <div v-if="open" class="hollow-inside" data-squirrel-acorns :data-count="problem.answer">
               <div class="acorn-grid">
                 <svg
                   v-for="idx in countList(problem.answer)"
@@ -213,9 +219,23 @@ function countList(count: number) {
                   aria-hidden="true"
                 >
                   <path d="M11 1.5 V4.5" stroke="#ffe7b0" stroke-width="2.1" stroke-linecap="round" />
-                  <ellipse cx="11" cy="14.5" rx="6.8" ry="7.4" fill="#f3ae4b" stroke="#3b2a1a" stroke-width="1.9" />
+                  <ellipse
+                    cx="11"
+                    cy="14.5"
+                    rx="6.8"
+                    ry="7.4"
+                    fill="#f3ae4b"
+                    stroke="#3b2a1a"
+                    stroke-width="1.9"
+                  />
                   <ellipse cx="9" cy="13.5" rx="2" ry="3.2" fill="#ffd98e" opacity="0.65" />
-                  <path d="M3.5 9.2 C3.5 4.6 18.5 4.6 18.5 9.2 Z" fill="#8b562a" stroke="#3b2a1a" stroke-width="1.9" stroke-linejoin="round" />
+                  <path
+                    d="M3.5 9.2 C3.5 4.6 18.5 4.6 18.5 9.2 Z"
+                    fill="#8b562a"
+                    stroke="#3b2a1a"
+                    stroke-width="1.9"
+                    stroke-linejoin="round"
+                  />
                 </svg>
               </div>
             </div>
@@ -232,7 +252,13 @@ function countList(count: number) {
                 <svg viewBox="0 0 24 26">
                   <path d="M12 2 V5" stroke="#5b3b1e" stroke-width="2.2" stroke-linecap="round" />
                   <ellipse cx="12" cy="15.5" rx="7" ry="8" fill="#e59f47" stroke="#3b2a1a" stroke-width="2" />
-                  <path d="M4.2 10.2 C4.2 5.4 19.8 5.4 19.8 10.2 Z" fill="#7d4f28" stroke="#3b2a1a" stroke-width="2" stroke-linejoin="round" />
+                  <path
+                    d="M4.2 10.2 C4.2 5.4 19.8 5.4 19.8 10.2 Z"
+                    fill="#7d4f28"
+                    stroke="#3b2a1a"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
                 </svg>
               </div>
             </div>
@@ -241,9 +267,7 @@ function countList(count: number) {
 
         <!-- 右侧②号小松鼠 -->
         <div class="squirrel-actor right" :data-op="problem.op2">
-          <span class="actor-chip" :data-op="problem.op2">
-            ② {{ problem.op2 }}{{ problem.step2 }}
-          </span>
+          <span class="actor-chip" :data-op="problem.op2"> ② {{ problem.op2 }}{{ problem.step2 }} </span>
           <svg class="squirrel-svg mirror" viewBox="0 0 92 94" aria-hidden="true">
             <g class="sticker-halo">
               <path
@@ -271,8 +295,20 @@ function countList(count: number) {
               stroke-linecap="round"
               opacity="0.7"
             />
-            <path d="M39 22 L36 10 L47 18 Z" fill="#c86b31" stroke="#3b2a1a" stroke-width="2.3" stroke-linejoin="round" />
-            <path d="M55 20 L60 9 L63 22 Z" fill="#c86b31" stroke="#3b2a1a" stroke-width="2.3" stroke-linejoin="round" />
+            <path
+              d="M39 22 L36 10 L47 18 Z"
+              fill="#c86b31"
+              stroke="#3b2a1a"
+              stroke-width="2.3"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M55 20 L60 9 L63 22 Z"
+              fill="#c86b31"
+              stroke="#3b2a1a"
+              stroke-width="2.3"
+              stroke-linejoin="round"
+            />
             <ellipse cx="47" cy="60" rx="16.5" ry="19" fill="#d4763b" stroke="#3b2a1a" stroke-width="2.5" />
             <ellipse cx="50" cy="62" rx="10.5" ry="13" fill="#fff5e4" />
             <circle cx="50" cy="34" r="15.5" fill="#dc8146" stroke="#3b2a1a" stroke-width="2.5" />
@@ -283,15 +319,36 @@ function countList(count: number) {
             <circle cx="47.2" cy="31.7" r="0.8" fill="#ffffff" />
             <circle cx="58.2" cy="31.7" r="0.8" fill="#ffffff" />
             <ellipse cx="53" cy="35.8" rx="2.2" ry="1.6" fill="#5b341b" />
-            <path d="M49.5 39.2 Q53 42.2 56.5 39.2" fill="none" stroke="#3b2a1a" stroke-width="1.8" stroke-linecap="round" />
+            <path
+              d="M49.5 39.2 Q53 42.2 56.5 39.2"
+              fill="none"
+              stroke="#3b2a1a"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
             <ellipse cx="41" cy="78.5" rx="6.5" ry="3.4" fill="#b85f28" stroke="#3b2a1a" stroke-width="2.1" />
             <ellipse cx="55" cy="78.5" rx="6.5" ry="3.4" fill="#b85f28" stroke="#3b2a1a" stroke-width="2.1" />
             <g transform="translate(59, 47)">
               <ellipse cx="10" cy="12" rx="6.2" ry="7" fill="#e29d45" stroke="#3b2a1a" stroke-width="2.1" />
-              <path d="M3.2 7.5 C3.2 3.2 16.8 3.2 16.8 7.5 Z" fill="#7d4f28" stroke="#3b2a1a" stroke-width="2.1" stroke-linejoin="round" />
+              <path
+                d="M3.2 7.5 C3.2 3.2 16.8 3.2 16.8 7.5 Z"
+                fill="#7d4f28"
+                stroke="#3b2a1a"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
               <path d="M10 1.2 V3.8" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
             </g>
-            <ellipse cx="58" cy="56" rx="5.2" ry="3.4" transform="rotate(16 58 56)" fill="#d4763b" stroke="#3b2a1a" stroke-width="2" />
+            <ellipse
+              cx="58"
+              cy="56"
+              rx="5.2"
+              ry="3.4"
+              transform="rotate(16 58 56)"
+              fill="#d4763b"
+              stroke="#3b2a1a"
+              stroke-width="2"
+            />
           </svg>
         </div>
       </div>
@@ -300,12 +357,7 @@ function countList(count: number) {
       <div class="moss-ground" aria-hidden="true" />
 
       <!-- 零文字对错反馈徽章 -->
-      <div
-        v-if="open"
-        class="badge ok"
-        data-squirrel-feedback="correct"
-        aria-hidden="true"
-      >
+      <div v-if="open" class="badge ok" data-squirrel-feedback="correct" aria-hidden="true">
         <svg viewBox="0 0 48 48">
           <circle cx="24" cy="24" r="21" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="3" />
           <path

@@ -10,8 +10,7 @@ import {
 export type CrocSign = '>' | '=' | '<'
 
 export type CrocSide =
-  | { kind: 'num'; value: number }
-  | { kind: 'expr'; a: number; op: Op; b: number; value: number }
+  { kind: 'num'; value: number } | { kind: 'expr'; a: number; op: Op; b: number; value: number }
 
 export type CrocProblem = {
   left: CrocSide

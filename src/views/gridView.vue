@@ -42,7 +42,16 @@ const hintLabel = computed(() => {
           <rect x="4" y="4" width="7" height="7" rx="2" fill="#f6c453" stroke="#3b2a1a" stroke-width="1.8" />
           <rect x="13" y="4" width="7" height="7" rx="2" fill="#52cfc0" stroke="#3b2a1a" stroke-width="1.8" />
           <rect x="4" y="13" width="7" height="7" rx="2" fill="#52cfc0" stroke="#3b2a1a" stroke-width="1.8" />
-          <rect x="13" y="13" width="7" height="7" rx="2" fill="#f4a261" stroke="#3b2a1a" stroke-width="1.8" />
+          <rect
+            x="13"
+            y="13"
+            width="7"
+            height="7"
+            rx="2"
+            fill="#f4a261"
+            stroke="#3b2a1a"
+            stroke-width="1.8"
+          />
         </svg>
         <span>{{ hintLabel }}</span>
       </button>
@@ -55,8 +64,20 @@ const hintLabel = computed(() => {
         @click="emit('speak')"
       >
         <svg class="speak-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="#f4a261" stroke="#3b2a1a" stroke-width="2" stroke-linejoin="round" />
-          <path d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
+          <path
+            d="M4 9.5h4l5-4.5v14l-5-4.5H4z"
+            fill="#f4a261"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12"
+            fill="none"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
         </svg>
       </button>
     </div>
@@ -115,7 +136,9 @@ const hintLabel = computed(() => {
   border: 2.5px solid var(--line);
   border-radius: 50%;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #9f7952;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #9f7952;
 }
 
 .speak-icon,

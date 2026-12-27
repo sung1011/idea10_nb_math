@@ -61,7 +61,9 @@ const steps = computed(() => Array.from({ length: Math.max(0, props.total) }, (_
   border-radius: 50%;
   border: 2px solid var(--line);
   background: radial-gradient(circle at 35% 30%, #fffdf8 0%, #ead5b5 80%);
-  box-shadow: inset 0 -1.5px 0 rgba(59, 42, 26, 0.14), 0 1px 0 rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 -1.5px 0 rgba(59, 42, 26, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .bead.done {

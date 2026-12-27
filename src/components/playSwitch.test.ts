@@ -41,11 +41,9 @@ describe('分组绘本玩法选择弹层', () => {
     trigger.click()
     await nextTick()
     expect(el.querySelector('[data-play-picker]')).toBeTruthy()
-    expect([...el.querySelectorAll('[data-play-group]')].map((g) => g.getAttribute('data-play-group'))).toEqual([
-      'foundation',
-      'advanced',
-      'life',
-    ])
+    expect(
+      [...el.querySelectorAll('[data-play-group]')].map((g) => g.getAttribute('data-play-group')),
+    ).toEqual(['foundation', 'advanced', 'life'])
     const options = [...el.querySelectorAll<HTMLButtonElement>('[data-play-option]')]
     expect(options).toHaveLength(12)
     expect(el.querySelector('[data-play-option="digital"]')).toBeTruthy()

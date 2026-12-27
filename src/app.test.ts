@@ -343,4 +343,3 @@ describe('界面响应', () => {
     vueApp.unmount()
   })
 })
-

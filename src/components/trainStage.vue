@@ -56,20 +56,86 @@ const gaugeSlots = computed(() => {
             <circle v-if="play.motion === 'depart'" cx="66" cy="8" r="5" fill="#ffe169" />
           </g>
           <!-- 驾驶室与锅炉（车头朝右开，右侧为烟囱车鼻，左侧挂车厢） -->
-          <rect x="14" y="24" width="46" height="46" rx="10" fill="#e76f51" stroke="#3b2a1a" stroke-width="2.8" />
-          <rect x="10" y="20" width="54" height="9" rx="4.5" fill="#f6c453" stroke="#3b2a1a" stroke-width="2.5" />
-          <rect x="22" y="33" width="24" height="17" rx="5" fill="#d9f5f0" stroke="#3b2a1a" stroke-width="2.2" />
+          <rect
+            x="14"
+            y="24"
+            width="46"
+            height="46"
+            rx="10"
+            fill="#e76f51"
+            stroke="#3b2a1a"
+            stroke-width="2.8"
+          />
+          <rect
+            x="10"
+            y="20"
+            width="54"
+            height="9"
+            rx="4.5"
+            fill="#f6c453"
+            stroke="#3b2a1a"
+            stroke-width="2.5"
+          />
+          <rect
+            x="22"
+            y="33"
+            width="24"
+            height="17"
+            rx="5"
+            fill="#d9f5f0"
+            stroke="#3b2a1a"
+            stroke-width="2.2"
+          />
           <!-- 锅炉 -->
-          <rect x="56" y="38" width="48" height="32" rx="11" fill="#d65438" stroke="#3b2a1a" stroke-width="2.8" />
+          <rect
+            x="56"
+            y="38"
+            width="48"
+            height="32"
+            rx="11"
+            fill="#d65438"
+            stroke="#3b2a1a"
+            stroke-width="2.8"
+          />
           <rect x="70" y="38" width="7" height="32" fill="#f6c453" stroke="#3b2a1a" stroke-width="2" />
           <!-- 烟囱 -->
-          <path d="M85 38 L83 21 H99 L97 38 Z" fill="#4f5d6b" stroke="#3b2a1a" stroke-width="2.6" stroke-linejoin="round" />
-          <rect x="80" y="17" width="22" height="6" rx="3" fill="#f6c453" stroke="#3b2a1a" stroke-width="2.3" />
+          <path
+            d="M85 38 L83 21 H99 L97 38 Z"
+            fill="#4f5d6b"
+            stroke="#3b2a1a"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+          />
+          <rect
+            x="80"
+            y="17"
+            width="22"
+            height="6"
+            rx="3"
+            fill="#f6c453"
+            stroke="#3b2a1a"
+            stroke-width="2.3"
+          />
           <!-- 车头排障器与大灯 -->
-          <path d="M104 56 L116 70 H104 Z" fill="#f6c453" stroke="#3b2a1a" stroke-width="2.5" stroke-linejoin="round" />
+          <path
+            d="M104 56 L116 70 H104 Z"
+            fill="#f6c453"
+            stroke="#3b2a1a"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
           <circle cx="106" cy="48" r="5.5" fill="#fff6bd" stroke="#3b2a1a" stroke-width="2.3" />
           <!-- 底盘与挂钩 -->
-          <rect x="6" y="67" width="104" height="7" rx="3.5" fill="#5e432b" stroke="#3b2a1a" stroke-width="2.4" />
+          <rect
+            x="6"
+            y="67"
+            width="104"
+            height="7"
+            rx="3.5"
+            fill="#5e432b"
+            stroke="#3b2a1a"
+            stroke-width="2.4"
+          />
           <circle cx="6" cy="70.5" r="4" fill="#f6c453" stroke="#3b2a1a" stroke-width="2.2" />
           <!-- 车轮 -->
           <circle cx="32" cy="78" r="12.5" fill="#4a3728" stroke="#3b2a1a" stroke-width="2.6" />
@@ -150,7 +216,14 @@ const gaugeSlots = computed(() => {
     <div v-if="play.motion === 'depart'" class="badge ok" data-train-feedback="correct" aria-hidden="true">
       <svg viewBox="0 0 48 48">
         <circle cx="24" cy="24" r="21" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="3" />
-        <path d="M14 24.5 L21 31.5 L34.5 17.5" fill="none" stroke="#fffdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path
+          d="M14 24.5 L21 31.5 L34.5 17.5"
+          fill="none"
+          stroke="#fffdf8"
+          stroke-width="4.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     </div>
     <div
@@ -161,7 +234,14 @@ const gaugeSlots = computed(() => {
     >
       <svg viewBox="0 0 48 48">
         <circle cx="24" cy="24" r="21" fill="#f4a261" stroke="#3b2a1a" stroke-width="3" />
-        <path d="M31 18 A10 10 0 1 0 33 27 M31 12 V19 H24" fill="none" stroke="#3b2a1a" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path
+          d="M31 18 A10 10 0 1 0 33 27 M31 12 V19 H24"
+          fill="none"
+          stroke="#3b2a1a"
+          stroke-width="3.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     </div>
   </div>
@@ -176,8 +256,7 @@ const gaugeSlots = computed(() => {
   border: 3px solid var(--line);
   border-radius: 28px;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, #dff5f2 0%, #effaf5 54%, #cbe39b 54%, #b5d47b 100%);
+  background: linear-gradient(180deg, #dff5f2 0%, #effaf5 54%, #cbe39b 54%, #b5d47b 100%);
   box-shadow:
     inset 0 3px 0 rgba(255, 255, 255, 0.7),
     0 5px 0 #8a643b,

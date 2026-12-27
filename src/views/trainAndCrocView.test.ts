@@ -118,7 +118,7 @@ describe('小火车与小鳄鱼视图与会话集成', () => {
       session.flushTrainMove()
     }
     expect(session.state.view).toBe('trainComplete')
-    expect(session.state.trainSticker).not.toBe('')
+    expect(session.state.stickers.train).not.toBe('')
     expect(session.state.stats.trainRoundsCompleted).toBe(1)
 
     // 跑完一局小鳄鱼
@@ -129,13 +129,13 @@ describe('小火车与小鳄鱼视图与会话集成', () => {
       session.flushCrocMove()
     }
     expect(session.state.view).toBe('crocComplete')
-    expect(session.state.crocSticker).not.toBe('')
+    expect(session.state.stickers.croc).not.toBe('')
     expect(session.state.stats.crocRoundsCompleted).toBe(1)
 
     // 刷新恢复仍是 crocComplete 且贴纸不变
     const reloaded = createAppSession({ storage, rng: mulberry32(99), reducedMotion: () => true })
     expect(reloaded.state.view).toBe('crocComplete')
-    expect(reloaded.state.crocSticker).toBe(session.state.crocSticker)
+    expect(reloaded.state.stickers.croc).toBe(session.state.stickers.croc)
     expect(reloaded.state.stats.trainRoundsCompleted).toBe(1)
     expect(reloaded.state.stats.crocRoundsCompleted).toBe(1)
   })

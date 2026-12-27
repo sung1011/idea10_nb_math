@@ -85,8 +85,24 @@ const hourMarks = Array.from({ length: 12 }, (_, idx) => {
 
       <!-- 指针提示高亮：点「看指针」时点亮 12/6 提示圈（不泄题） -->
       <g v-if="play.showHint" data-clock-hint-ring>
-        <circle cx="110" cy="65" r="13" fill="rgba(42, 157, 143, 0.2)" stroke="#2a9d8f" stroke-width="2" stroke-dasharray="3 2" />
-        <circle cx="110" cy="179" r="13" fill="rgba(42, 157, 143, 0.2)" stroke="#2a9d8f" stroke-width="2" stroke-dasharray="3 2" />
+        <circle
+          cx="110"
+          cy="65"
+          r="13"
+          fill="rgba(42, 157, 143, 0.2)"
+          stroke="#2a9d8f"
+          stroke-width="2"
+          stroke-dasharray="3 2"
+        />
+        <circle
+          cx="110"
+          cy="179"
+          r="13"
+          fill="rgba(42, 157, 143, 0.2)"
+          stroke="#2a9d8f"
+          stroke-width="2"
+          stroke-dasharray="3 2"
+        />
       </g>
 
       <!-- 12 刻度与数字 -->
@@ -113,15 +129,7 @@ const hourMarks = Array.from({ length: 12 }, (_, idx) => {
 
       <!-- 长分针（翡翠青绿，留出数字间距不遮字） -->
       <g :transform="`rotate(${minuteAngle} 110 122)`">
-        <line
-          x1="110"
-          y1="130"
-          x2="110"
-          y2="78"
-          stroke="#2a9d8f"
-          stroke-width="6.2"
-          stroke-linecap="round"
-        />
+        <line x1="110" y1="130" x2="110" y2="78" stroke="#2a9d8f" stroke-width="6.2" stroke-linecap="round" />
         <line
           x1="110"
           y1="130"
@@ -136,15 +144,7 @@ const hourMarks = Array.from({ length: 12 }, (_, idx) => {
 
       <!-- 短粗时针（暖珊瑚红） -->
       <g :transform="`rotate(${hourAngle} 110 122)`">
-        <line
-          x1="110"
-          y1="128"
-          x2="110"
-          y2="90"
-          stroke="#e76f51"
-          stroke-width="9"
-          stroke-linecap="round"
-        />
+        <line x1="110" y1="128" x2="110" y2="90" stroke="#e76f51" stroke-width="9" stroke-linecap="round" />
         <line
           x1="110"
           y1="128"

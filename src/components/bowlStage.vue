@@ -40,20 +40,8 @@ function showInput() {
 </script>
 
 <template>
-  <div
-    class="stage"
-    data-bowl
-    :data-motion="motion"
-    :data-intro="intro || 'idle'"
-    :data-lid="lidState()"
-  >
-    <button
-      type="button"
-      class="total"
-      data-bowl-total
-      :aria-label="`${total}`"
-      @click="emit('help')"
-    >
+  <div class="stage" data-bowl :data-motion="motion" :data-intro="intro || 'idle'" :data-lid="lidState()">
+    <button type="button" class="total" data-bowl-total :aria-label="`${total}`" @click="emit('help')">
       {{ total }}
     </button>
 
@@ -124,10 +112,40 @@ function showInput() {
             <circle cx="24.2" cy="28.8" r="0.75" fill="#fff" />
             <circle cx="37.2" cy="28.8" r="0.75" fill="#fff" />
             <ellipse cx="30" cy="32.5" rx="2.1" ry="1.5" fill="#e76f51" />
-            <path d="M26.5 35.5 q3.5 2.6 7 0" fill="none" stroke="#3b2a1a" stroke-width="1.6" stroke-linecap="round" />
-            <path d="M11 31 h6 M11 35 l6 -1 M43 31 h6 M43 34 l6 1" stroke="#3b2a1a" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
-            <ellipse cx="21" cy="49" rx="4.2" ry="3" transform="rotate(20 21 49)" fill="#f3e6d3" stroke="#3b2a1a" stroke-width="1.8" />
-            <ellipse cx="39" cy="49" rx="4.2" ry="3" transform="rotate(-20 39 49)" fill="#f3e6d3" stroke="#3b2a1a" stroke-width="1.8" />
+            <path
+              d="M26.5 35.5 q3.5 2.6 7 0"
+              fill="none"
+              stroke="#3b2a1a"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+            <path
+              d="M11 31 h6 M11 35 l6 -1 M43 31 h6 M43 34 l6 1"
+              stroke="#3b2a1a"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              opacity="0.7"
+            />
+            <ellipse
+              cx="21"
+              cy="49"
+              rx="4.2"
+              ry="3"
+              transform="rotate(20 21 49)"
+              fill="#f3e6d3"
+              stroke="#3b2a1a"
+              stroke-width="1.8"
+            />
+            <ellipse
+              cx="39"
+              cy="49"
+              rx="4.2"
+              ry="3"
+              transform="rotate(-20 39 49)"
+              fill="#f3e6d3"
+              stroke="#3b2a1a"
+              stroke-width="1.8"
+            />
             <ellipse cx="22" cy="71" rx="5.5" ry="3" fill="#f4b0ad" stroke="#3b2a1a" stroke-width="1.8" />
             <ellipse cx="38" cy="71" rx="5.5" ry="3" fill="#f4b0ad" stroke="#3b2a1a" stroke-width="1.8" />
           </svg>
@@ -156,9 +174,23 @@ function showInput() {
                 stroke-linecap="round"
                 opacity="0.45"
               />
-              <rect x="27" y="21" width="38" height="7" rx="3.5" fill="#a86d36" stroke="#3b2a1a" stroke-width="2.2" />
+              <rect
+                x="27"
+                y="21"
+                width="38"
+                height="7"
+                rx="3.5"
+                fill="#a86d36"
+                stroke="#3b2a1a"
+                stroke-width="2.2"
+              />
               <circle cx="54" cy="25" r="4" fill="#bd7e43" stroke="#3b2a1a" stroke-width="2" />
-              <path d="M55 28 l5 11 M52 28 l-2 12" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round" />
+              <path
+                d="M55 28 l5 11 M52 28 l-2 12"
+                stroke="#3b2a1a"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
               <rect
                 v-if="!open"
                 x="26"
@@ -172,12 +204,7 @@ function showInput() {
                 stroke-dasharray="4 3"
               />
             </svg>
-            <p
-              v-if="showInput()"
-              class="guess"
-              data-bag-input
-              aria-live="polite"
-            >
+            <p v-if="showInput()" class="guess" data-bag-input aria-live="polite">
               <span class="blank">{{ input || '?' }}</span>
             </p>
             <div v-if="open" class="inside" data-revealed :data-count="hidden">
@@ -207,20 +234,46 @@ function showInput() {
       </svg>
       <svg v-else class="mark" viewBox="0 0 80 80">
         <circle cx="40" cy="40" r="34" fill="#f08c00" stroke="#9c4a00" stroke-width="4" />
-        <path d="M52 26 A18 18 0 1 0 54 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" />
+        <path
+          d="M52 26 A18 18 0 1 0 54 50"
+          fill="none"
+          stroke="#fff"
+          stroke-width="7"
+          stroke-linecap="round"
+        />
         <path d="M48 14 L62 30 L44 30 Z" fill="#fff" />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s1" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s2" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s3" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
       <svg v-if="motion === 'cheer'" class="spark s4" viewBox="0 0 12 12">
-        <path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#ffd43b" stroke="#c9a227" stroke-width="0.6" />
+        <path
+          d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z"
+          fill="#ffd43b"
+          stroke="#c9a227"
+          stroke-width="0.6"
+        />
       </svg>
     </div>
   </div>

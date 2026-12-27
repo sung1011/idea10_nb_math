@@ -28,7 +28,15 @@ const shades = ['#c9781b', '#c64632', '#913657'] as const
       stroke-linecap="round"
       opacity="0.55"
     />
-    <ellipse cx="9.2" cy="12.2" rx="2.5" ry="1.4" transform="rotate(-24 9.2 12.2)" fill="#fff9ef" opacity="0.7" />
+    <ellipse
+      cx="9.2"
+      cy="12.2"
+      rx="2.5"
+      ry="1.4"
+      transform="rotate(-24 9.2 12.2)"
+      fill="#fff9ef"
+      opacity="0.7"
+    />
     <circle cx="9.4" cy="16.4" r="1.4" fill="#f7a8a0" opacity="0.65" />
     <circle cx="18.6" cy="16.4" r="1.4" fill="#f7a8a0" opacity="0.65" />
     <circle cx="11.2" cy="14.6" r="1.3" fill="#3b2a1a" />

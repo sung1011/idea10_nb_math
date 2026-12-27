@@ -29,7 +29,7 @@ const confirmDisabled = computed(
 </script>
 
 <template>
-  <section class="bowl" v-if="problem">
+  <section v-if="problem" class="bowl">
     <progress-label :index="play.index" :total="play.problems.length" />
     <bowl-stage
       :visible="visible"

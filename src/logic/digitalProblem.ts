@@ -1,9 +1,4 @@
-import {
-  DEFAULT_DIFFICULTY,
-  ROUND_SIZE,
-  shuffle,
-  type DifficultyLevel,
-} from './makeProblem'
+import { DEFAULT_DIFFICULTY, ROUND_SIZE, shuffle, type DifficultyLevel } from './makeProblem'
 
 export type DigitalTime = {
   hour: number // 1..12
@@ -214,8 +209,7 @@ export function makeDigitalRound(
     difficulty === 1 ? Math.min(5, count) : difficulty === 3 ? Math.min(1, count) : Math.min(3, count)
   const halfCap =
     difficulty === 1 ? Math.min(9, count) : difficulty === 3 ? Math.min(3, count) : Math.min(6, count)
-  const zeroCap =
-    difficulty === 1 ? halfCap : difficulty === 3 ? Math.min(6, count) : Math.min(8, count)
+  const zeroCap = difficulty === 1 ? halfCap : difficulty === 3 ? Math.min(6, count) : Math.min(8, count)
 
   // 整点
   for (const h of hours) {

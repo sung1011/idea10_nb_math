@@ -22,7 +22,7 @@ const target = computed(() => (problem.value ? seesawTarget(problem.value) : 0))
 </script>
 
 <template>
-  <section class="seesaw" v-if="problem">
+  <section v-if="problem" class="seesaw">
     <progress-label :index="play.index" :total="play.problems.length" />
     <seesaw-beam
       :left="play.right"

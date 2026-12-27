@@ -35,6 +35,14 @@ defineProps<{
       stroke-linecap="round"
       opacity="0.55"
     />
-    <ellipse cx="9.6" cy="12.8" rx="2.1" ry="3.4" transform="rotate(18 9.6 12.8)" fill="#fff7ec" opacity="0.72" />
+    <ellipse
+      cx="9.6"
+      cy="12.8"
+      rx="2.1"
+      ry="3.4"
+      transform="rotate(18 9.6 12.8)"
+      fill="#fff7ec"
+      opacity="0.72"
+    />
   </svg>
 </template>

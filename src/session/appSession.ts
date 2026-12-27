@@ -22,20 +22,10 @@ import {
   updateKeyPool,
   writeLearning,
 } from '../logic/learningState'
-import {
-  BOWL_BOUNCE_MS,
-  BOWL_CELEBRATE_MS,
-  BOWL_COVER_MS,
-  BOWL_SHAKE_MS,
-} from '../logic/bowlMove'
+import { BOWL_BOUNCE_MS, BOWL_CELEBRATE_MS, BOWL_COVER_MS, BOWL_SHAKE_MS } from '../logic/bowlMove'
 import { CLOCK_RING_MS, CLOCK_SHAKE_MS } from '../logic/clockMove'
 import { CROC_CHOMP_MS, CROC_SHAKE_MS } from '../logic/crocMove'
-import {
-  FROG_CHEER_MS,
-  FROG_HOP_MS,
-  FROG_RETURN_MS,
-  FROG_SPLASH_MS,
-} from '../logic/frogMove'
+import { FROG_CHEER_MS, FROG_HOP_MS, FROG_RETURN_MS, FROG_SPLASH_MS } from '../logic/frogMove'
 import { GRID_CHEER_MS, GRID_SHAKE_MS } from '../logic/gridMove'
 import {
   isCorrect,
@@ -48,7 +38,15 @@ import {
   updateMissedKeys,
   type Mode,
 } from '../logic/makeProblem'
-import { playKindOf, type PlayKind } from '../logic/playKind'
+import {
+  activeStickerIds,
+  emptyStickers,
+  EXTRA_PLAY_KINDS,
+  MODE_BY_KIND,
+  playKindOf,
+  stickerKeyOf,
+  type PlayKind,
+} from '../logic/modeRegistry'
 import { SEESAW_CELEBRATE_MS, SEESAW_HOLD_MS, SEESAW_LEVEL_MS } from '../logic/seesawMove'
 import { SHOP_CHEER_MS, SHOP_HOLD_MS } from '../logic/shopMove'
 import { createSoundPlayer, type SoundPlayer } from '../logic/soundEffects'
@@ -123,34 +121,16 @@ export {
   GRID_SHAKE_MS,
 }
 
-const MODE_INDEPENDENT_VIEWS = new Set<View>([
-  'seesaw',
-  'seesawComplete',
-  'frog',
-  'frogComplete',
-  'train',
-  'trainComplete',
-  'clock',
-  'clockComplete',
-  'digital',
-  'digitalComplete',
-  'shop',
-  'shopComplete',
-  'grid',
-  'gridComplete',
-])
+const MODE_INDEPENDENT_VIEWS = new Set<View>(
+  EXTRA_PLAY_KINDS.filter((kind) => !MODE_BY_KIND[kind].resetOnModeChange).flatMap((kind) => [
+    kind,
+    MODE_BY_KIND[kind].completeView,
+  ]),
+)
 
-const NON_PRACTICE_VIEWS = new Set<View>([
-  ...MODE_INDEPENDENT_VIEWS,
-  'bowl',
-  'bowlComplete',
-  'croc',
-  'crocComplete',
-  'squirrel',
-  'squirrelComplete',
-  'tenbox',
-  'tenboxComplete',
-])
+const NON_PRACTICE_VIEWS = new Set<View>(
+  EXTRA_PLAY_KINDS.flatMap((kind) => [kind, MODE_BY_KIND[kind].completeView]),
+)
 
 export function createAppSession(
   options: {
@@ -211,18 +191,7 @@ export function createAppSession(
     settingsOpenedMode: null,
     settingsOpenedView: null,
     stickerEmoji: STICKERS[0],
-    stickerId: '',
-    seesawSticker: '',
-    bowlSticker: '',
-    frogSticker: '',
-    trainSticker: '',
-    crocSticker: '',
-    squirrelSticker: '',
-    tenboxSticker: '',
-    clockSticker: '',
-    digitalSticker: '',
-    shopSticker: '',
-    gridSticker: '',
+    stickers: emptyStickers(),
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
     todayRounds: initialDaily.rounds,
     restUnlocked: initialDaily.unlocked,
@@ -244,8 +213,7 @@ export function createAppSession(
     grid: null,
   })
 
-  const sound =
-    options.sound ?? createSoundPlayer(() => state.stats.soundEnabled !== false)
+  const sound = options.sound ?? createSoundPlayer(() => state.stats.soundEnabled !== false)
 
   function cancelSpeech() {
     synthOf()?.cancel()
@@ -358,7 +326,7 @@ export function createAppSession(
     state.hintThisRound = practice.hintThisRound
     state.feedback = practice.feedback
     state.stickerEmoji = practice.stickerEmoji
-    state.stickerId = practice.stickerId ?? ''
+    state.stickers.practice = practice.stickerId ?? ''
   }
 
   function startRound(mode: Mode = state.mode) {
@@ -374,7 +342,7 @@ export function createAppSession(
     state.firstTryThisRound = 0
     state.hintThisRound = 0
     state.feedback = ''
-    state.stickerId = ''
+    state.stickers.practice = ''
     state.view = 'practice'
     persistAll()
   }
@@ -384,21 +352,7 @@ export function createAppSession(
       saved: state.stats.unlockedStickers,
       bag: state.stickerBag,
       totalCompletedRounds: totalCompletedRounds(state.stats),
-      activeIds: [
-        extraId,
-        state.stickerId || undefined,
-        state.seesawSticker || undefined,
-        state.bowlSticker || undefined,
-        state.frogSticker || undefined,
-        state.trainSticker || undefined,
-        state.crocSticker || undefined,
-        state.squirrelSticker || undefined,
-        state.tenboxSticker || undefined,
-        state.clockSticker || undefined,
-        state.digitalSticker || undefined,
-        state.shopSticker || undefined,
-        state.gridSticker || undefined,
-      ],
+      activeIds: activeStickerIds(state.stickers, extraId),
     })
   }
 
@@ -486,7 +440,7 @@ export function createAppSession(
     state.input = ''
     state.feedback = ''
     const { id, unlocked, stickerCounts } = awardSticker()
-    state.stickerId = id
+    state.stickers.practice = id
     state.view = 'complete'
     const missedKeys = updateMissedKeys(state.stats.missedKeys ?? [], state.problems, state.wrongOnce)
     const ok = persistAll({
@@ -551,17 +505,9 @@ export function createAppSession(
     state.digital = loaded.data.play.digital ?? null
     state.shop = loaded.data.play.shop ?? null
     state.grid = loaded.data.play.grid ?? null
-    state.seesawSticker = loaded.data.play.seesawSticker ?? ''
-    state.bowlSticker = loaded.data.play.bowlSticker ?? ''
-    state.frogSticker = loaded.data.play.frogSticker ?? ''
-    state.trainSticker = loaded.data.play.trainSticker ?? ''
-    state.crocSticker = loaded.data.play.crocSticker ?? ''
-    state.squirrelSticker = loaded.data.play.squirrelSticker ?? ''
-    state.tenboxSticker = loaded.data.play.tenboxSticker ?? ''
-    state.clockSticker = loaded.data.play.clockSticker ?? ''
-    state.digitalSticker = loaded.data.play.digitalSticker ?? ''
-    state.shopSticker = loaded.data.play.shopSticker ?? ''
-    state.gridSticker = loaded.data.play.gridSticker ?? ''
+    for (const kind of EXTRA_PLAY_KINDS) {
+      state.stickers[kind] = loaded.data.play[stickerKeyOf(kind)] ?? ''
+    }
     state.view = loaded.data.play.view
   } else {
     startRound(state.mode)
@@ -820,18 +766,7 @@ export function createAppSession(
     state.resetConfirming = false
     state.albumOpen = false
     state.stickerBag = emptyStickerBag()
-    state.stickerId = ''
-    state.seesawSticker = ''
-    state.bowlSticker = ''
-    state.frogSticker = ''
-    state.trainSticker = ''
-    state.crocSticker = ''
-    state.squirrelSticker = ''
-    state.tenboxSticker = ''
-    state.clockSticker = ''
-    state.digitalSticker = ''
-    state.shopSticker = ''
-    state.gridSticker = ''
+    state.stickers = emptyStickers()
     state.stickerEmoji = STICKERS[0]
     state.seesaw = null
     state.bowl = null

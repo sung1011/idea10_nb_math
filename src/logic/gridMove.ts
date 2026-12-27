@@ -35,9 +35,7 @@ export function createGridPlay(problems: GridProblem[]): GridPlay {
   if (problems.length !== ROUND_SIZE) throw new Error('百数表必须 10 题')
   if (!problems.every(isGridProblem)) throw new Error('百数表题目不合法')
   return {
-    problems: problems.map((p) =>
-      p.kind === 'cross' ? { ...p } : { ...p, values: p.values.slice() },
-    ),
+    problems: problems.map((p) => (p.kind === 'cross' ? { ...p } : { ...p, values: p.values.slice() })),
     index: 0,
     input: '',
     showHint: false,

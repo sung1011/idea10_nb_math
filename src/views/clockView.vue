@@ -3,12 +3,7 @@ import { computed } from 'vue'
 import clockStage from '../components/clockStage.vue'
 import progressLabel from '../components/progressLabel.vue'
 import { currentClockProblem, type ClockPlay } from '../logic/clockMove'
-import {
-  clockKey,
-  formatClockChinese,
-  formatClockDigital,
-  type ClockFilter,
-} from '../logic/clockProblem'
+import { clockKey, formatClockChinese, formatClockDigital, type ClockFilter } from '../logic/clockProblem'
 
 const props = defineProps<{
   play: ClockPlay
@@ -49,7 +44,15 @@ const problem = computed(() => currentClockProblem(props.play))
         <svg class="dial-icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9" fill="#fffdf6" stroke="#3b2a1a" stroke-width="2" />
           <line x1="12" y1="12" x2="12" y2="6.5" stroke="#2a9d8f" stroke-width="2.4" stroke-linecap="round" />
-          <line x1="12" y1="12" x2="16.5" y2="12" stroke="#e76f51" stroke-width="2.8" stroke-linecap="round" />
+          <line
+            x1="12"
+            y1="12"
+            x2="16.5"
+            y2="12"
+            stroke="#e76f51"
+            stroke-width="2.8"
+            stroke-linecap="round"
+          />
         </svg>
         <span>{{ play.showHint ? '收起指针提示' : '看指针提示' }}</span>
       </button>
@@ -62,8 +65,20 @@ const problem = computed(() => currentClockProblem(props.play))
         @click="emit('speak')"
       >
         <svg class="speak-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="#f4a261" stroke="#3b2a1a" stroke-width="2" stroke-linejoin="round" />
-          <path d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round" />
+          <path
+            d="M4 9.5h4l5-4.5v14l-5-4.5H4z"
+            fill="#f4a261"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16.5 8.5a4.5 4.5 0 0 1 0 7M19 6a8 8 0 0 1 0 12"
+            fill="none"
+            stroke="#3b2a1a"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
         </svg>
       </button>
 

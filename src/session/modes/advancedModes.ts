@@ -9,7 +9,13 @@ import {
   toggleClockHint,
   type ClockPlay,
 } from '../../logic/clockMove'
-import { clockKey, formatClockChinese, makeClockRound, parseClockKey, type ClockFilter } from '../../logic/clockProblem'
+import {
+  clockKey,
+  formatClockChinese,
+  makeClockRound,
+  parseClockKey,
+  type ClockFilter,
+} from '../../logic/clockProblem'
 import {
   arriveDigitalNext,
   chooseDigitalTime,
@@ -59,7 +65,14 @@ import {
   undoShopCoin,
   type ShopPlay,
 } from '../../logic/shopMove'
-import { makeShopRound, parseShopKey, shopItemOf, shopKey, type ShopCoin, type ShopFilter } from '../../logic/shopProblem'
+import {
+  makeShopRound,
+  parseShopKey,
+  shopItemOf,
+  shopKey,
+  type ShopCoin,
+  type ShopFilter,
+} from '../../logic/shopProblem'
 import { zhCount } from '../../logic/speakTask'
 import {
   arriveSquirrelNext,
@@ -117,7 +130,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
     const { id, unlocked, stickerCounts } = awardSticker()
-    state.squirrelSticker = id
+    state.stickers.squirrel = id
     state.view = 'squirrelComplete'
     const ok = persistAll({
       ...state.stats,
@@ -159,8 +172,10 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startSquirrel() {
     squirrelTimer.clear()
-    state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng, ROUND_SIZE, missedFor('squirrel'), difficultyFor('squirrel')))
-    state.squirrelSticker = ''
+    state.squirrel = createSquirrelPlay(
+      makeSquirrelRound(state.mode, rng, ROUND_SIZE, missedFor('squirrel'), difficultyFor('squirrel')),
+    )
+    state.stickers.squirrel = ''
     cancelSpeech()
     state.view = 'squirrel'
     persistAll()
@@ -269,7 +284,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
     const { id, unlocked, stickerCounts } = awardSticker()
-    state.tenboxSticker = id
+    state.stickers.tenbox = id
     state.view = 'tenboxComplete'
     const ok = persistAll({
       ...state.stats,
@@ -311,8 +326,10 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startTenbox() {
     tenboxTimer.clear()
-    state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng, ROUND_SIZE, missedFor('tenbox'), difficultyFor('tenbox')))
-    state.tenboxSticker = ''
+    state.tenbox = createTenboxPlay(
+      makeTenboxRound(state.mode, rng, ROUND_SIZE, missedFor('tenbox'), difficultyFor('tenbox')),
+    )
+    state.stickers.tenbox = ''
     cancelSpeech()
     state.view = 'tenbox'
     persistAll()
@@ -412,7 +429,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
     const { id, unlocked, stickerCounts } = awardSticker()
-    state.clockSticker = id
+    state.stickers.clock = id
     state.view = 'clockComplete'
     const ok = persistAll({
       ...state.stats,
@@ -454,8 +471,10 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startClock() {
     clockTimer.clear()
-    state.clock = createClockPlay(makeClockRound(rng, ROUND_SIZE, state.clockFilter, missedFor('clock'), difficultyFor('clock')))
-    state.clockSticker = ''
+    state.clock = createClockPlay(
+      makeClockRound(rng, ROUND_SIZE, state.clockFilter, missedFor('clock'), difficultyFor('clock')),
+    )
+    state.stickers.clock = ''
     cancelSpeech()
     state.view = 'clock'
     persistAll()
@@ -550,7 +569,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
     const { id, unlocked, stickerCounts } = awardSticker()
-    state.digitalSticker = id
+    state.stickers.digital = id
     state.view = 'digitalComplete'
     const ok = persistAll({
       ...state.stats,
@@ -592,8 +611,10 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startDigital() {
     digitalTimer.clear()
-    state.digital = createDigitalPlay(makeDigitalRound(rng, ROUND_SIZE, missedFor('digital'), difficultyFor('digital')))
-    state.digitalSticker = ''
+    state.digital = createDigitalPlay(
+      makeDigitalRound(rng, ROUND_SIZE, missedFor('digital'), difficultyFor('digital')),
+    )
+    state.stickers.digital = ''
     cancelSpeech()
     state.view = 'digital'
     persistAll()
@@ -668,7 +689,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
     const { id, unlocked, stickerCounts } = awardSticker()
-    state.shopSticker = id
+    state.stickers.shop = id
     state.view = 'shopComplete'
     const ok = persistAll({
       ...state.stats,
@@ -710,8 +731,10 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startShop() {
     shopTimer.clear()
-    state.shop = createShopPlay(makeShopRound(rng, ROUND_SIZE, state.shopFilter, missedFor('shop'), difficultyFor('shop')))
-    state.shopSticker = ''
+    state.shop = createShopPlay(
+      makeShopRound(rng, ROUND_SIZE, state.shopFilter, missedFor('shop'), difficultyFor('shop')),
+    )
+    state.stickers.shop = ''
     cancelSpeech()
     state.view = 'shop'
     persistAll()
@@ -841,7 +864,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     if (!play || !play.settled || play.accounted) return
     play.accounted = true
     const { id, unlocked, stickerCounts } = awardSticker()
-    state.gridSticker = id
+    state.stickers.grid = id
     state.view = 'gridComplete'
     const ok = persistAll({
       ...state.stats,
@@ -884,7 +907,7 @@ export function createAdvancedModes(ctx: SessionContext) {
   function startGrid() {
     gridTimer.clear()
     state.grid = createGridPlay(makeGridRound(rng, ROUND_SIZE, missedFor('grid'), difficultyFor('grid')))
-    state.gridSticker = ''
+    state.stickers.grid = ''
     cancelSpeech()
     state.view = 'grid'
     persistAll()
@@ -1012,13 +1035,17 @@ export function createAdvancedModes(ctx: SessionContext) {
   function resetOnModeChange() {
     squirrelTimer.clear()
     if (state.squirrel) {
-      state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng, ROUND_SIZE, missedFor('squirrel'), difficultyFor('squirrel')))
-      state.squirrelSticker = ''
+      state.squirrel = createSquirrelPlay(
+        makeSquirrelRound(state.mode, rng, ROUND_SIZE, missedFor('squirrel'), difficultyFor('squirrel')),
+      )
+      state.stickers.squirrel = ''
     }
     tenboxTimer.clear()
     if (state.tenbox) {
-      state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng, ROUND_SIZE, missedFor('tenbox'), difficultyFor('tenbox')))
-      state.tenboxSticker = ''
+      state.tenbox = createTenboxPlay(
+        makeTenboxRound(state.mode, rng, ROUND_SIZE, missedFor('tenbox'), difficultyFor('tenbox')),
+      )
+      state.stickers.tenbox = ''
     }
   }
 

@@ -195,7 +195,9 @@ const revealing = computed(() => props.play.motion !== 'idle')
   border: 2.4px solid var(--line);
   border-radius: 20px;
   background: linear-gradient(180deg, #fffefb 0%, #f8ead3 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #b18b62;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #b18b62;
   text-align: left;
 }
 
@@ -260,13 +262,17 @@ const revealing = computed(() => props.play.motion !== 'idle')
   color: #fffdf8;
   font-size: 1.18rem;
   font-weight: 900;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #165e55;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 2px 0 #165e55;
   font-variant-numeric: tabular-nums;
 }
 
 .banknote[data-value='20'] {
   background: linear-gradient(180deg, #f8b377 0%, #e07a3b 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #914718;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 2px 0 #914718;
 }
 
 .mode-badge {

@@ -41,7 +41,10 @@ function offlineCachePlugin(version: string): Plugin {
         hash.update(readFileSync(join(outDir, file)))
       }
       const buildId = hash.digest('hex').slice(0, 10)
-      writeFileSync(join(outDir, SW_FILE), serviceWorkerSource({ version, buildId, base: config.base, files }))
+      writeFileSync(
+        join(outDir, SW_FILE),
+        serviceWorkerSource({ version, buildId, base: config.base, files }),
+      )
     },
   }
 }
@@ -59,5 +62,14 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: ['src/**/*.test.ts', 'src/main.ts', 'src/vite-env.d.ts'],
+      reporter: ['text-summary', 'text'],
+      thresholds: {
+        branches: 85,
+      },
+    },
   },
 })

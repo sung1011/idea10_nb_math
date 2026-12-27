@@ -1,9 +1,4 @@
-import {
-  DEFAULT_DIFFICULTY,
-  ROUND_SIZE,
-  shuffle,
-  type DifficultyLevel,
-} from './makeProblem'
+import { DEFAULT_DIFFICULTY, ROUND_SIZE, shuffle, type DifficultyLevel } from './makeProblem'
 
 export type TrainCarTint = 'coral' | 'teal' | 'gold' | 'berry' | 'mint'
 
@@ -126,8 +121,7 @@ function buildProblemForTarget(
   }
   const values: number[] = [first, second]
 
-  const distractorBase =
-    difficulty === 3 ? [2, 3, 4, 5, 6, 7, 8, 9, 1] : [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  const distractorBase = difficulty === 3 ? [2, 3, 4, 5, 6, 7, 8, 9, 1] : [1, 2, 3, 4, 5, 6, 7, 8, 9]
   const candidates = shuffle(distractorBase, rng)
   for (const val of candidates) {
     if (values.length >= TRAIN_CAR_COUNT) break
@@ -151,7 +145,10 @@ function buildProblemForTarget(
 }
 
 function problemSignature(problem: TrainProblem): string {
-  const sorted = problem.cars.map((c) => c.value).slice().sort((a, b) => a - b)
+  const sorted = problem.cars
+    .map((c) => c.value)
+    .slice()
+    .sort((a, b) => a - b)
   return `${problem.target}:${sorted.join(',')}`
 }
 

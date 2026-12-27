@@ -236,12 +236,7 @@ describe('算式范围', () => {
     const missed = updateMissedKeys([], [p1, p2, p3], [true, true, false])
     expect(missed).toEqual(['4+5', '8-5'])
 
-    const nextRound = makeRound('mix', ROUND_SIZE, mulberry32(15), 10, true, [
-      '4+5',
-      '8-5',
-      '9-3',
-      '99+99',
-    ])
+    const nextRound = makeRound('mix', ROUND_SIZE, mulberry32(15), 10, true, ['4+5', '8-5', '9-3', '99+99'])
     const keys = new Set(nextRound.map(problemKey))
     expect(keys.has('4+5')).toBe(true)
     expect(keys.has('8-5')).toBe(true)

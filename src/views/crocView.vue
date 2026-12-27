@@ -34,9 +34,27 @@ const keys: { sign: CrocSign; symbol: string; label: string }[] = [
       @click="emit('hint')"
     >
       <svg class="cube-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <polygon points="12,3 21,8 12,13 3,8" fill="#52cfc0" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
-        <polygon points="3,8 12,13 12,21 3,16" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
-        <polygon points="12,13 21,8 21,16 12,21" fill="#1d7066" stroke="#3b2a1a" stroke-width="1.8" stroke-linejoin="round" />
+        <polygon
+          points="12,3 21,8 12,13 3,8"
+          fill="#52cfc0"
+          stroke="#3b2a1a"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <polygon
+          points="3,8 12,13 12,21 3,16"
+          fill="#2a9d8f"
+          stroke="#3b2a1a"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <polygon
+          points="12,13 21,8 21,16 12,21"
+          fill="#1d7066"
+          stroke="#3b2a1a"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
       </svg>
       <span>{{ play.showHint ? '收起积木' : '看积木' }}</span>
     </button>
@@ -55,17 +73,47 @@ const keys: { sign: CrocSign; symbol: string; label: string }[] = [
       >
         <svg class="jaw-hint" viewBox="0 0 44 30" aria-hidden="true">
           <g v-if="item.sign === '>'">
-            <path d="M8 5 L34 15 L8 25 L14 15 Z" fill="#58c267" stroke="#3b2a1a" stroke-width="2.2" stroke-linejoin="round" />
+            <path
+              d="M8 5 L34 15 L8 25 L14 15 Z"
+              fill="#58c267"
+              stroke="#3b2a1a"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
             <polygon points="13,8 17,10 14,13" fill="#fffdf8" />
             <polygon points="13,22 17,20 14,17" fill="#fffdf8" />
             <circle cx="27" cy="11" r="2.3" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.4" />
           </g>
           <g v-else-if="item.sign === '='">
-            <rect x="8" y="7" width="28" height="5.5" rx="2.7" fill="#58c267" stroke="#3b2a1a" stroke-width="2" />
-            <rect x="8" y="17.5" width="28" height="5.5" rx="2.7" fill="#58c267" stroke="#3b2a1a" stroke-width="2" />
+            <rect
+              x="8"
+              y="7"
+              width="28"
+              height="5.5"
+              rx="2.7"
+              fill="#58c267"
+              stroke="#3b2a1a"
+              stroke-width="2"
+            />
+            <rect
+              x="8"
+              y="17.5"
+              width="28"
+              height="5.5"
+              rx="2.7"
+              fill="#58c267"
+              stroke="#3b2a1a"
+              stroke-width="2"
+            />
           </g>
           <g v-else>
-            <path d="M36 5 L10 15 L36 25 L30 15 Z" fill="#58c267" stroke="#3b2a1a" stroke-width="2.2" stroke-linejoin="round" />
+            <path
+              d="M36 5 L10 15 L36 25 L30 15 Z"
+              fill="#58c267"
+              stroke="#3b2a1a"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
             <polygon points="31,8 27,10 30,13" fill="#fffdf8" />
             <polygon points="31,22 27,20 30,17" fill="#fffdf8" />
             <circle cx="17" cy="11" r="2.3" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.4" />

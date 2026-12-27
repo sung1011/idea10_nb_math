@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { browserIdleScheduler, prefersSaveData, scheduleIdlePrefetch, type IdleScheduler } from './idlePrefetch'
+import {
+  browserIdleScheduler,
+  prefersSaveData,
+  scheduleIdlePrefetch,
+  type IdleScheduler,
+} from './idlePrefetch'
 
 function manualScheduler() {
   const queue: Array<() => void> = []
@@ -77,7 +82,9 @@ describe('browserIdleScheduler', () => {
   it('falls back to setTimeout (Safari)', () => {
     const setTimeoutFn = vi.fn(() => 3)
     const clearTimeoutFn = vi.fn()
-    const cancel = browserIdleScheduler({ setTimeout: setTimeoutFn, clearTimeout: clearTimeoutFn })(() => undefined)
+    const cancel = browserIdleScheduler({ setTimeout: setTimeoutFn, clearTimeout: clearTimeoutFn })(
+      () => undefined,
+    )
     expect(setTimeoutFn).toHaveBeenCalledWith(expect.any(Function), 1200)
     cancel()
     expect(clearTimeoutFn).toHaveBeenCalledWith(3)

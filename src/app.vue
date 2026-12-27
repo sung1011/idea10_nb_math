@@ -6,18 +6,10 @@ import updatePopover from './components/updatePopover.vue'
 import { useAppVersions } from './composables/useAppVersions'
 import { useInstallPrompt } from './composables/useInstallPrompt'
 import { scheduleIdlePrefetch } from './logic/idlePrefetch'
-import { playKindOf } from './logic/playKind'
-import {
-  displayStickerId,
-  resolveStickerCounts,
-  resolveUnlockedStickers,
-} from './logic/stickerPool'
+import { activeStickerIds, extraCompleteKindOf, playKindOf, type ExtraPlayKind } from './logic/modeRegistry'
+import { displayStickerId, resolveStickerCounts, resolveUnlockedStickers } from './logic/stickerPool'
 import { createAppSession } from './session/appSession'
-import {
-  hasRoundProgress,
-  playProgressMap,
-  totalCompletedRounds,
-} from './session/sessionSnapshot'
+import { hasRoundProgress, playProgressMap, totalCompletedRounds } from './session/sessionSnapshot'
 import completeView from './views/completeView.vue'
 import practiceView from './views/practiceView.vue'
 
@@ -71,34 +63,28 @@ const {
 } = install
 const showUpdate = computed(() => state.view !== 'settings' && pending.value.length > 0)
 const playKind = computed(() => playKindOf(state.view))
-const mathStickerId = computed(() => displayStickerId(state.stickerId, false))
+const mathStickerId = computed(() => displayStickerId(state.stickers.practice, false))
+
+const anotherByKind: Record<ExtraPlayKind, () => void> = {
+  seesaw: session.anotherSeesaw,
+  bowl: session.anotherBowl,
+  frog: session.anotherFrog,
+  train: session.anotherTrain,
+  croc: session.anotherCroc,
+  squirrel: session.anotherSquirrel,
+  tenbox: session.anotherTenbox,
+  clock: session.anotherClock,
+  digital: session.anotherDigital,
+  shop: session.anotherShop,
+  grid: session.anotherGrid,
+}
 
 const activeRoundComplete = computed<{ stickerId: string; again: () => void } | null>(() => {
-  switch (state.view) {
-    case 'seesawComplete':
-      return { stickerId: displayStickerId(state.seesawSticker, true), again: session.anotherSeesaw }
-    case 'bowlComplete':
-      return { stickerId: displayStickerId(state.bowlSticker, true), again: session.anotherBowl }
-    case 'frogComplete':
-      return { stickerId: displayStickerId(state.frogSticker, true), again: session.anotherFrog }
-    case 'trainComplete':
-      return { stickerId: displayStickerId(state.trainSticker, true), again: session.anotherTrain }
-    case 'crocComplete':
-      return { stickerId: displayStickerId(state.crocSticker, true), again: session.anotherCroc }
-    case 'squirrelComplete':
-      return { stickerId: displayStickerId(state.squirrelSticker, true), again: session.anotherSquirrel }
-    case 'tenboxComplete':
-      return { stickerId: displayStickerId(state.tenboxSticker, true), again: session.anotherTenbox }
-    case 'clockComplete':
-      return { stickerId: displayStickerId(state.clockSticker, true), again: session.anotherClock }
-    case 'digitalComplete':
-      return { stickerId: displayStickerId(state.digitalSticker, true), again: session.anotherDigital }
-    case 'shopComplete':
-      return { stickerId: displayStickerId(state.shopSticker, true), again: session.anotherShop }
-    case 'gridComplete':
-      return { stickerId: displayStickerId(state.gridSticker, true), again: session.anotherGrid }
-    default:
-      return null
+  const kind = extraCompleteKindOf(state.view)
+  if (!kind) return null
+  return {
+    stickerId: displayStickerId(state.stickers[kind], true),
+    again: anotherByKind[kind],
   }
 })
 
@@ -107,20 +93,7 @@ const unlockedList = computed(() =>
     saved: state.stats.unlockedStickers,
     bag: state.stickerBag,
     totalCompletedRounds: totalCompletedRounds(state.stats),
-    activeIds: [
-      state.stickerId || undefined,
-      state.seesawSticker || undefined,
-      state.bowlSticker || undefined,
-      state.frogSticker || undefined,
-      state.trainSticker || undefined,
-      state.crocSticker || undefined,
-      state.squirrelSticker || undefined,
-      state.tenboxSticker || undefined,
-      state.clockSticker || undefined,
-      state.digitalSticker || undefined,
-      state.shopSticker || undefined,
-      state.gridSticker || undefined,
-    ],
+    activeIds: activeStickerIds(state.stickers),
   }),
 )
 const stickerCounts = computed(() =>
@@ -199,12 +172,7 @@ onUnmounted(() => {
             />
           </svg>
         </button>
-        <button
-          type="button"
-          class="gear"
-          aria-label="设置"
-          @click="session.openSettings()"
-        >
+        <button type="button" class="gear" aria-label="设置" @click="session.openSettings()">
           <svg class="gear-icon" viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="6.2" fill="#f4a261" stroke="#3b2a1a" stroke-width="1.8" />
             <circle cx="10" cy="10" r="2.5" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.6" />
@@ -217,12 +185,7 @@ onUnmounted(() => {
           </svg>
           <span>设置</span>
         </button>
-        <update-popover
-          v-if="showUpdate"
-          :pending="pending"
-          :updating="updating"
-          @update="onUpdate"
-        />
+        <update-popover v-if="showUpdate" :pending="pending" :updating="updating" @update="onUpdate" />
       </div>
     </header>
 
@@ -441,7 +404,9 @@ onUnmounted(() => {
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fff9ef 0%, #f2dec0 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #b18a61;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #b18a61;
   font-size: 1.15rem;
   font-weight: 800;
 }

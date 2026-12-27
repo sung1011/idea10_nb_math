@@ -20,7 +20,9 @@ function fakeTarget() {
   return { target, map }
 }
 
-function fakePrompt(options: { outcome?: 'accepted' | 'dismissed'; hold?: () => Promise<void>; fail?: boolean } = {}) {
+function fakePrompt(
+  options: { outcome?: 'accepted' | 'dismissed'; hold?: () => Promise<void>; fail?: boolean } = {},
+) {
   let calls = 0
   const promptEvent = {
     preventDefault() {},

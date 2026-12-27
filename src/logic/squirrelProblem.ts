@@ -42,12 +42,7 @@ export function isSquirrelProblem(raw: unknown): raw is SquirrelProblem {
   if (!raw || typeof raw !== 'object') return false
   const rec = raw as Record<string, unknown>
   const { start, op1, step1, mid, op2, step2, answer } = rec
-  if (
-    typeof start !== 'number' ||
-    !Number.isInteger(start) ||
-    start < SQUIRREL_MIN ||
-    start > SQUIRREL_MAX
-  ) {
+  if (typeof start !== 'number' || !Number.isInteger(start) || start < SQUIRREL_MIN || start > SQUIRREL_MAX) {
     return false
   }
   if (op1 !== '+' && op1 !== '-') return false

@@ -148,7 +148,7 @@ describe('四大进阶新玩法视图与整局会话集成', () => {
       session.flushTenboxMove()
     }
     expect(session.state.view).toBe('tenboxComplete')
-    expect(session.state.tenboxSticker).not.toBe('')
+    expect(session.state.stickers.tenbox).not.toBe('')
 
     // 2. 小闹钟
     session.switchPlay('clock')
@@ -158,7 +158,7 @@ describe('四大进阶新玩法视图与整局会话集成', () => {
       session.flushClockMove()
     }
     expect(session.state.view).toBe('clockComplete')
-    expect(session.state.clockSticker).not.toBe('')
+    expect(session.state.stickers.clock).not.toBe('')
 
     // 3. 小卖部
     session.switchPlay('shop')
@@ -180,7 +180,7 @@ describe('四大进阶新玩法视图与整局会话集成', () => {
       session.flushShopMove()
     }
     expect(session.state.view).toBe('shopComplete')
-    expect(session.state.shopSticker).not.toBe('')
+    expect(session.state.stickers.shop).not.toBe('')
 
     // 4. 百数表
     session.switchPlay('grid')
@@ -191,20 +191,20 @@ describe('四大进阶新玩法视图与整局会话集成', () => {
       session.flushGridMove()
     }
     expect(session.state.view).toBe('gridComplete')
-    expect(session.state.gridSticker).not.toBe('')
+    expect(session.state.stickers.grid).not.toBe('')
 
     // 4 枚贴纸互不重复，且刷新后恢复 gridComplete 与全部统计
     const stickers = new Set([
-      session.state.tenboxSticker,
-      session.state.clockSticker,
-      session.state.shopSticker,
-      session.state.gridSticker,
+      session.state.stickers.tenbox,
+      session.state.stickers.clock,
+      session.state.stickers.shop,
+      session.state.stickers.grid,
     ])
     expect(stickers.size).toBe(4)
 
     const reloaded = createAppSession({ storage, rng: mulberry32(99), reducedMotion: () => true })
     expect(reloaded.state.view).toBe('gridComplete')
-    expect(reloaded.state.gridSticker).toBe(session.state.gridSticker)
+    expect(reloaded.state.stickers.grid).toBe(session.state.stickers.grid)
     expect(reloaded.state.stats.tenboxRoundsCompleted).toBe(1)
     expect(reloaded.state.stats.clockRoundsCompleted).toBe(1)
     expect(reloaded.state.stats.shopRoundsCompleted).toBe(1)

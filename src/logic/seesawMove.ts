@@ -191,7 +191,12 @@ export function seesawForDisk(play: SeesawPlay): SeesawPlay {
     arriveSeesawNext(copy)
     return copy
   }
-  if (copy.outcome === 'wrong' || copy.motion === 'hold' || copy.motion === 'restore' || copy.motion === 'apply') {
+  if (
+    copy.outcome === 'wrong' ||
+    copy.motion === 'hold' ||
+    copy.motion === 'restore' ||
+    copy.motion === 'apply'
+  ) {
     restoreSeesaw(copy)
     return copy
   }

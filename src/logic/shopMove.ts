@@ -1,11 +1,5 @@
 import { ROUND_SIZE } from './makeProblem'
-import {
-  isShopCoin,
-  isShopProblem,
-  SHOP_MAX_TRAY,
-  type ShopCoin,
-  type ShopProblem,
-} from './shopProblem'
+import { isShopCoin, isShopProblem, SHOP_MAX_TRAY, type ShopCoin, type ShopProblem } from './shopProblem'
 
 export type ShopMotion = 'idle' | 'cheer' | 'short' | 'over'
 

@@ -173,12 +173,10 @@ describe('通用错题池与近 7 天学习报告', () => {
     expect(mistakeTagForTenbox({ a: 15, op: '-', b: 7, answer: 8 })).toBe('破十退位减')
     expect(mistakeTagForClock({ target: { hour: 4, minute: 30 }, choices: [] })).toBe('认半点')
     expect(mistakeTagForDigital({ target: { hour: 9, minute: 5 }, choices: [] })).toBe('前导零分钟')
-    expect(
-      mistakeTagForShop({ kind: 'change', item: 'apple', price: 13, paid: 20, target: 7 }),
-    ).toBe('20元找零')
-    expect(mistakeTagForGrid({ kind: 'cross', center: 34, missing: 'top', answer: 24 })).toBe(
-      '百数表上下±10',
+    expect(mistakeTagForShop({ kind: 'change', item: 'apple', price: 13, paid: 20, target: 7 })).toBe(
+      '20元找零',
     )
+    expect(mistakeTagForGrid({ kind: 'cross', center: 34, missing: 'top', answer: 24 })).toBe('百数表上下±10')
     expect(
       mistakeTagForGrid({ kind: 'seq', values: [20, 18, 16, 14, 12], step: -2, missingIndex: 4, answer: 12 }),
     ).toBe('倒数找规律')

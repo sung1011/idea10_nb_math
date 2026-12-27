@@ -36,7 +36,10 @@ export function readDaily(storage: StorageLike, date: string): DailyPlay {
     const rec = JSON.parse(raw) as Partial<DailyPlay> | null
     if (!rec || rec.date !== date) return emptyDaily(date)
     const rounds =
-      typeof rec.rounds === 'number' && Number.isInteger(rec.rounds) && rec.rounds >= 0 && rec.rounds < 100_000
+      typeof rec.rounds === 'number' &&
+      Number.isInteger(rec.rounds) &&
+      rec.rounds >= 0 &&
+      rec.rounds < 100_000
         ? rec.rounds
         : 0
     return { date, rounds, unlocked: rec.unlocked === true }

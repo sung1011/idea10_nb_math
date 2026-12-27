@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-  OFFLINE_CACHE_PREFIX,
-  precacheList,
-  registerOfflineCache,
-  serviceWorkerSource,
-} from './offlineCache'
+import { OFFLINE_CACHE_PREFIX, precacheList, registerOfflineCache, serviceWorkerSource } from './offlineCache'
 
 const BASE = '/idea10_nb_math/'
 const ORIGIN = 'https://sung1011.github.io'
@@ -29,7 +24,8 @@ function bootWorker(options: { files: string[]; online: () => boolean; existingC
   const listeners = new Map<string, Listener>()
   const stores = new Map<string, Map<string, FakeResponse>>()
   for (const name of options.existingCaches ?? []) stores.set(name, new Map())
-  const keyOf = (req: any) => (typeof req === 'string' ? req : new URL(req.url).pathname + new URL(req.url).search)
+  const keyOf = (req: any) =>
+    typeof req === 'string' ? req : new URL(req.url).pathname + new URL(req.url).search
   const openStore = (name: string) => {
     if (!stores.has(name)) stores.set(name, new Map())
     const map = stores.get(name)!
@@ -67,7 +63,12 @@ function bootWorker(options: { files: string[]; online: () => boolean; existingC
     skipWaiting: vi.fn(async () => undefined),
     clients: { claim: vi.fn(async () => undefined) },
   }
-  const source = serviceWorkerSource({ version: '9.9.9', buildId: 'abc123', base: BASE, files: options.files })
+  const source = serviceWorkerSource({
+    version: '9.9.9',
+    buildId: 'abc123',
+    base: BASE,
+    files: options.files,
+  })
   new Function('self', 'caches', 'fetch', source)(self, caches, fetchImpl)
 
   async function lifecycle(type: 'install' | 'activate') {
@@ -76,7 +77,11 @@ function bootWorker(options: { files: string[]; online: () => boolean; existingC
     await pending
   }
 
-  async function request(path: string, mode: 'navigate' | 'no-cors' = 'no-cors', method = 'GET'): Promise<any> {
+  async function request(
+    path: string,
+    mode: 'navigate' | 'no-cors' = 'no-cors',
+    method = 'GET',
+  ): Promise<any> {
     let responded: Promise<any> | null = null
     listeners.get('fetch')!({
       request: { url: `${ORIGIN}${path}`, method, mode },
@@ -167,9 +172,9 @@ describe('serviceWorkerSource', () => {
 describe('registerOfflineCache', () => {
   it('registers sw.js under the app scope bypassing the HTTP cache', async () => {
     const register = vi.fn(async () => ({}))
-    await expect(registerOfflineCache({ base: BASE, enabled: true, nav: { serviceWorker: { register } } })).resolves.toBe(
-      true,
-    )
+    await expect(
+      registerOfflineCache({ base: BASE, enabled: true, nav: { serviceWorker: { register } } }),
+    ).resolves.toBe(true)
     expect(register).toHaveBeenCalledWith(`${BASE}sw.js`, { scope: BASE, updateViaCache: 'none' })
   })
 
@@ -177,14 +182,14 @@ describe('registerOfflineCache', () => {
     const register = vi.fn(async () => {
       throw new Error('blocked')
     })
-    await expect(registerOfflineCache({ base: BASE, enabled: false, nav: { serviceWorker: { register } } })).resolves.toBe(
-      false,
-    )
+    await expect(
+      registerOfflineCache({ base: BASE, enabled: false, nav: { serviceWorker: { register } } }),
+    ).resolves.toBe(false)
     expect(register).not.toHaveBeenCalled()
     await expect(registerOfflineCache({ base: BASE, enabled: true, nav: {} })).resolves.toBe(false)
     await expect(registerOfflineCache({ base: BASE, enabled: true, nav: null })).resolves.toBe(false)
-    await expect(registerOfflineCache({ base: BASE, enabled: true, nav: { serviceWorker: { register } } })).resolves.toBe(
-      false,
-    )
+    await expect(
+      registerOfflineCache({ base: BASE, enabled: true, nav: { serviceWorker: { register } } }),
+    ).resolves.toBe(false)
   })
 })

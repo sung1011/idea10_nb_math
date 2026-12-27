@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  arriveClockNext,
-  chooseClockTime,
-  clockForDisk,
-  createClockPlay,
-  toggleClockHint,
-} from './clockMove'
+import { arriveClockNext, chooseClockTime, clockForDisk, createClockPlay, toggleClockHint } from './clockMove'
 import { clockKey, isClockProblem, makeClockRound } from './clockProblem'
 import {
   arriveGridNext,

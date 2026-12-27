@@ -46,21 +46,32 @@ function tapTile(id: StickerId) {
 </script>
 
 <template>
-  <div class="backdrop" data-sticker-album role="dialog" aria-modal="true" aria-label="贴纸册" @click.self="emit('close')">
+  <div
+    class="backdrop"
+    data-sticker-album
+    role="dialog"
+    aria-modal="true"
+    aria-label="贴纸册"
+    @click.self="emit('close')"
+  >
     <section class="album">
       <header class="album-head">
         <div class="title-group">
           <h2 class="title">我的贴纸册</h2>
           <span class="count">{{ unlocked.length }} / {{ STICKER_POOL_SIZE }}</span>
         </div>
-        <button type="button" class="close-btn" data-album-close aria-label="关闭贴纸册" @click="emit('close')">
+        <button
+          type="button"
+          class="close-btn"
+          data-album-close
+          aria-label="关闭贴纸册"
+          @click="emit('close')"
+        >
           关闭
         </button>
       </header>
 
-      <p v-if="allCollected" class="all-banner" data-album-complete>
-        🎉 25 款全集齐！继续练习给贴纸升金星
-      </p>
+      <p v-if="allCollected" class="all-banner" data-album-complete>🎉 25 款全集齐！继续练习给贴纸升金星</p>
 
       <p v-if="activeId" class="picked-name" aria-live="polite">{{ activeText }}</p>
       <p v-else class="picked-name hint">每做完 10 题送 1 张不重复贴纸</p>
@@ -99,9 +110,7 @@ function tapTile(id: StickerId) {
             height="46"
           />
           <span v-else class="mystery" aria-hidden="true">?</span>
-          <span v-if="countOf(id) >= 2" class="dup-badge" data-sticker-count>
-            ×{{ countOf(id) }}
-          </span>
+          <span v-if="countOf(id) >= 2" class="dup-badge" data-sticker-count> ×{{ countOf(id) }} </span>
         </button>
       </div>
     </section>
@@ -191,7 +200,9 @@ function tapTile(id: StickerId) {
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f4dfc0 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #9f7952;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #9f7952;
   font-size: 0.95rem;
   font-weight: 800;
 }

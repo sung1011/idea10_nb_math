@@ -64,12 +64,7 @@ const minuteText = computed(() => formatDigitalMinute(problem.value.target))
     </div>
 
     <!-- 零文字对错徽章 -->
-    <div
-      v-if="play.motion === 'beep'"
-      class="badge ok"
-      data-digital-feedback="correct"
-      aria-hidden="true"
-    >
+    <div v-if="play.motion === 'beep'" class="badge ok" data-digital-feedback="correct" aria-hidden="true">
       <svg viewBox="0 0 48 48">
         <circle cx="24" cy="24" r="21" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="3" />
         <path
@@ -208,7 +203,9 @@ const minuteText = computed(() => formatDigitalMinute(problem.value.target))
   letter-spacing: 0.04em;
   color: #f6f4d8;
   text-shadow: 0 2px 10px rgba(246, 244, 216, 0.25);
-  transition: color 0.18s ease, background-color 0.18s ease;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
   padding: 4px 6px;
   border-radius: 10px;
 }

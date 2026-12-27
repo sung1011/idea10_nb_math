@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  classifyInstallSurface,
-  installGuide,
-  isStandaloneNow,
-  resolveInstallKind,
-} from './installPrompt'
+import { classifyInstallSurface, installGuide, isStandaloneNow, resolveInstallKind } from './installPrompt'
 
 describe('安装表面', () => {
   it('识别微信、iOS 与其他', () => {

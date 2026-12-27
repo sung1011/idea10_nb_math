@@ -212,7 +212,9 @@ const stepLabel = computed(() => {
   border: 2.6px solid var(--line);
   border-radius: 18px;
   background: linear-gradient(180deg, #fffefb 0%, #f8e8cc 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3.5px 0 #a98055;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3.5px 0 #a98055;
   font-size: 1.75rem;
   font-weight: 900;
   color: var(--ink);
@@ -221,7 +223,9 @@ const stepLabel = computed(() => {
 
 .tile.center {
   background: linear-gradient(180deg, #fff6d1 0%, #f7d27a 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.8), 0 3.5px 0 #a87b2d;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    0 3.5px 0 #a87b2d;
 }
 
 .tile.missing {
@@ -235,13 +239,17 @@ const stepLabel = computed(() => {
 .tile.missing.filled {
   background: linear-gradient(180deg, #fffdf8 0%, #ffeac4 100%);
   color: var(--ink);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3.5px 0 #c9995a;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3.5px 0 #c9995a;
 }
 
 .tile.missing.cheer {
   background: linear-gradient(180deg, #63d7c7 0%, #2a9d8f 100%);
   color: #fffdf8;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 3.5px 0 #19685e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 3.5px 0 #19685e;
 }
 
 .dir-hint {

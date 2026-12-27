@@ -38,10 +38,7 @@ function makeSession(storage = memoryStorage(), now = () => NOW) {
   return { session, storage, runTimers }
 }
 
-function finishPracticeWithMistakes(
-  session: ReturnType<typeof createAppSession>,
-  wrongIndices: number[],
-) {
+function finishPracticeWithMistakes(session: ReturnType<typeof createAppSession>, wrongIndices: number[]) {
   const wrongSet = new Set(wrongIndices)
   while (!session.state.settled) {
     const idx = session.state.index

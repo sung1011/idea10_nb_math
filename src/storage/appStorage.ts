@@ -175,30 +175,22 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
   const squirrelFirstTryCorrect =
     rec.squirrelFirstTryCorrect == null ? 0 : nonNegInt(rec.squirrelFirstTryCorrect)
   const squirrelHintCount = rec.squirrelHintCount == null ? 0 : nonNegInt(rec.squirrelHintCount)
-  const tenboxRoundsCompleted =
-    rec.tenboxRoundsCompleted == null ? 0 : nonNegInt(rec.tenboxRoundsCompleted)
-  const tenboxFirstTryCorrect =
-    rec.tenboxFirstTryCorrect == null ? 0 : nonNegInt(rec.tenboxFirstTryCorrect)
+  const tenboxRoundsCompleted = rec.tenboxRoundsCompleted == null ? 0 : nonNegInt(rec.tenboxRoundsCompleted)
+  const tenboxFirstTryCorrect = rec.tenboxFirstTryCorrect == null ? 0 : nonNegInt(rec.tenboxFirstTryCorrect)
   const tenboxHintCount = rec.tenboxHintCount == null ? 0 : nonNegInt(rec.tenboxHintCount)
-  const clockRoundsCompleted =
-    rec.clockRoundsCompleted == null ? 0 : nonNegInt(rec.clockRoundsCompleted)
-  const clockFirstTryCorrect =
-    rec.clockFirstTryCorrect == null ? 0 : nonNegInt(rec.clockFirstTryCorrect)
+  const clockRoundsCompleted = rec.clockRoundsCompleted == null ? 0 : nonNegInt(rec.clockRoundsCompleted)
+  const clockFirstTryCorrect = rec.clockFirstTryCorrect == null ? 0 : nonNegInt(rec.clockFirstTryCorrect)
   const clockHintCount = rec.clockHintCount == null ? 0 : nonNegInt(rec.clockHintCount)
   const digitalRoundsCompleted =
     rec.digitalRoundsCompleted == null ? 0 : nonNegInt(rec.digitalRoundsCompleted)
   const digitalFirstTryCorrect =
     rec.digitalFirstTryCorrect == null ? 0 : nonNegInt(rec.digitalFirstTryCorrect)
   const digitalHintCount = rec.digitalHintCount == null ? 0 : nonNegInt(rec.digitalHintCount)
-  const shopRoundsCompleted =
-    rec.shopRoundsCompleted == null ? 0 : nonNegInt(rec.shopRoundsCompleted)
-  const shopFirstTryCorrect =
-    rec.shopFirstTryCorrect == null ? 0 : nonNegInt(rec.shopFirstTryCorrect)
+  const shopRoundsCompleted = rec.shopRoundsCompleted == null ? 0 : nonNegInt(rec.shopRoundsCompleted)
+  const shopFirstTryCorrect = rec.shopFirstTryCorrect == null ? 0 : nonNegInt(rec.shopFirstTryCorrect)
   const shopHintCount = rec.shopHintCount == null ? 0 : nonNegInt(rec.shopHintCount)
-  const gridRoundsCompleted =
-    rec.gridRoundsCompleted == null ? 0 : nonNegInt(rec.gridRoundsCompleted)
-  const gridFirstTryCorrect =
-    rec.gridFirstTryCorrect == null ? 0 : nonNegInt(rec.gridFirstTryCorrect)
+  const gridRoundsCompleted = rec.gridRoundsCompleted == null ? 0 : nonNegInt(rec.gridRoundsCompleted)
+  const gridFirstTryCorrect = rec.gridFirstTryCorrect == null ? 0 : nonNegInt(rec.gridFirstTryCorrect)
   const gridHintCount = rec.gridHintCount == null ? 0 : nonNegInt(rec.gridHintCount)
   const bag = parseStickerBag(rec.stickerBag, rec.stickerBagNext)
   const unlockedStickers = parseUnlockedStickers(rec.unlockedStickers)
@@ -304,13 +296,7 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
 export function parseSave(raw: unknown): SaveData | null {
   if (!raw || typeof raw !== 'object') return null
   const rec = raw as Record<string, unknown>
-  if (
-    rec.version !== 1 &&
-    rec.version !== 2 &&
-    rec.version !== 3 &&
-    rec.version !== 4 &&
-    rec.version !== 5
-  ) {
+  if (rec.version !== 1 && rec.version !== 2 && rec.version !== 3 && rec.version !== 4 && rec.version !== 5) {
     return null
   }
   if (typeof rec.version === 'number' && rec.version > STORAGE_VERSION) return null
@@ -327,7 +313,7 @@ export function parseSave(raw: unknown): SaveData | null {
 }
 
 export function loadSave(storage: StorageLike): LoadResult {
-  let raw: string | null = null
+  let raw: string | null
   try {
     raw = storage.getItem(STORAGE_KEY)
   } catch {
@@ -364,7 +350,10 @@ export function loadSave(storage: StorageLike): LoadResult {
   }
 }
 
-export function writeSave(storage: StorageLike, data: SaveData): { ok: true } | { ok: false; message: string } {
+export function writeSave(
+  storage: StorageLike,
+  data: SaveData,
+): { ok: true } | { ok: false; message: string } {
   const encoded = JSON.stringify(data)
   try {
     storage.setItem(STORAGE_KEY, encoded)

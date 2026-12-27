@@ -44,16 +44,13 @@ const hiddenCount = computed(() => Math.max(0, props.report.plays.length - DEFAU
       <div class="mistakes-box" data-report-mistakes>
         <span class="sub-title">常错题型</span>
         <div v-if="report.topMistakes.length > 0" class="mistake-tags">
-          <span
-            v-for="item in report.topMistakes"
-            :key="item.tag"
-            class="mistake-tag"
-            data-mistake-tag
-          >
+          <span v-for="item in report.topMistakes" :key="item.tag" class="mistake-tag" data-mistake-tag>
             {{ item.tag }} <b>×{{ item.count }}</b>
           </span>
         </div>
-        <p v-else class="perfect-note" data-report-perfect>🌟 近 {{ report.windowDays }} 天零错题，掌握得很稳！</p>
+        <p v-else class="perfect-note" data-report-perfect>
+          🌟 近 {{ report.windowDays }} 天零错题，掌握得很稳！
+        </p>
       </div>
 
       <ul class="play-list" data-report-plays>
@@ -83,9 +80,7 @@ const hiddenCount = computed(() => Math.max(0, props.report.plays.length - DEFAU
             <span v-if="row.topMistake" class="foot-mistake">
               最常错：{{ row.topMistake }}（{{ row.topMistakeCount }}次）
             </span>
-            <span v-if="row.missedCount > 0" class="foot-missed">
-              待重出 {{ row.missedCount }} 题
-            </span>
+            <span v-if="row.missedCount > 0" class="foot-missed"> 待重出 {{ row.missedCount }} 题 </span>
           </div>
         </li>
       </ul>

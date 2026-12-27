@@ -38,11 +38,7 @@ const rightHint = computed(() => hintBlocks(problem.value.right))
         <div v-if="revealing" class="tower-wrap" data-croc-tower="left" :data-count="problem.left.value">
           <span class="tower-total">{{ problem.left.value }}</span>
           <div class="tower">
-            <span
-              v-for="n in rangeList(problem.left.value)"
-              :key="`lt${n}`"
-              class="tower-block teal"
-            />
+            <span v-for="n in rangeList(problem.left.value)" :key="`lt${n}`" class="tower-block teal" />
           </div>
         </div>
 
@@ -65,12 +61,7 @@ const rightHint = computed(() => hintBlocks(problem.value.right))
       </div>
 
       <!-- 中央木雕小鳄鱼 -->
-      <div
-        class="croc-center"
-        data-croc
-        :data-jaw="play.picked || 'idle'"
-        :class="play.motion"
-      >
+      <div class="croc-center" data-croc :data-jaw="play.picked || 'idle'" :class="play.motion">
         <svg class="croc-art" viewBox="0 0 112 112" aria-hidden="true">
           <!-- 贴纸白边底衬 -->
           <circle cx="56" cy="58" r="46" fill="#fffdf8" stroke="#3b2a1a" stroke-width="2.8" />
@@ -78,9 +69,28 @@ const rightHint = computed(() => hintBlocks(problem.value.right))
 
           <!-- 张向左边的大嘴（＞） -->
           <g v-if="play.picked === '>'">
-            <path d="M88 34 L62 58 L88 82 L94 72 L76 58 L94 44 Z" fill="#58c267" stroke="#3b2a1a" stroke-width="2.6" stroke-linejoin="round" />
-            <path d="M88 34 L22 22 L54 58 L22 94 L88 82 Z" fill="#49b358" stroke="#3b2a1a" stroke-width="2.8" stroke-linejoin="round" />
-            <path d="M25 27 L58 58 L25 89" fill="none" stroke="#ffd166" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="M88 34 L62 58 L88 82 L94 72 L76 58 L94 44 Z"
+              fill="#58c267"
+              stroke="#3b2a1a"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M88 34 L22 22 L54 58 L22 94 L88 82 Z"
+              fill="#49b358"
+              stroke="#3b2a1a"
+              stroke-width="2.8"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M25 27 L58 58 L25 89"
+              fill="none"
+              stroke="#ffd166"
+              stroke-width="5.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
             <!-- 小白牙 -->
             <polygon points="33,33 39,31 37,39" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.5" />
             <polygon points="44,43 50,41 48,49" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.5" />
@@ -91,9 +101,28 @@ const rightHint = computed(() => hintBlocks(problem.value.right))
 
           <!-- 张向右边的大嘴（＜） -->
           <g v-else-if="play.picked === '<'">
-            <path d="M24 34 L50 58 L24 82 L18 72 L36 58 L18 44 Z" fill="#58c267" stroke="#3b2a1a" stroke-width="2.6" stroke-linejoin="round" />
-            <path d="M24 34 L90 22 L58 58 L90 94 L24 82 Z" fill="#49b358" stroke="#3b2a1a" stroke-width="2.8" stroke-linejoin="round" />
-            <path d="M87 27 L54 58 L87 89" fill="none" stroke="#ffd166" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="M24 34 L50 58 L24 82 L18 72 L36 58 L18 44 Z"
+              fill="#58c267"
+              stroke="#3b2a1a"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M24 34 L90 22 L58 58 L90 94 L24 82 Z"
+              fill="#49b358"
+              stroke="#3b2a1a"
+              stroke-width="2.8"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M87 27 L54 58 L87 89"
+              fill="none"
+              stroke="#ffd166"
+              stroke-width="5.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
             <polygon points="79,33 73,31 75,39" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.5" />
             <polygon points="68,43 62,41 64,49" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.5" />
             <polygon points="79,83 73,85 75,77" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.5" />
@@ -110,13 +139,37 @@ const rightHint = computed(() => hintBlocks(problem.value.right))
             <circle cx="71" cy="38" r="6" fill="#fffdf8" stroke="#3b2a1a" stroke-width="2" />
             <circle cx="41" cy="38" r="2.8" fill="#2b1e12" />
             <circle cx="71" cy="38" r="2.8" fill="#2b1e12" />
-            <rect x="34" y="55" width="44" height="7" rx="3.5" fill="#ffd166" stroke="#3b2a1a" stroke-width="2.2" />
-            <rect x="34" y="68" width="44" height="7" rx="3.5" fill="#ffd166" stroke="#3b2a1a" stroke-width="2.2" />
+            <rect
+              x="34"
+              y="55"
+              width="44"
+              height="7"
+              rx="3.5"
+              fill="#ffd166"
+              stroke="#3b2a1a"
+              stroke-width="2.2"
+            />
+            <rect
+              x="34"
+              y="68"
+              width="44"
+              height="7"
+              rx="3.5"
+              fill="#ffd166"
+              stroke="#3b2a1a"
+              stroke-width="2.2"
+            />
           </g>
 
           <!-- 默认待命好奇正脸 -->
           <g v-else>
-            <path d="M38 26 L43 18 L48 26 M64 26 L69 18 L74 26" fill="#f6c453" stroke="#3b2a1a" stroke-width="2.2" stroke-linejoin="round" />
+            <path
+              d="M38 26 L43 18 L48 26 M64 26 L69 18 L74 26"
+              fill="#f6c453"
+              stroke="#3b2a1a"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
             <ellipse cx="56" cy="63" rx="30" ry="24" fill="#58c267" stroke="#3b2a1a" stroke-width="2.7" />
             <ellipse cx="56" cy="69" rx="20" ry="13" fill="#e9f7ca" stroke="#3b2a1a" stroke-width="1.8" />
             <circle cx="41" cy="39" r="10" fill="#58c267" stroke="#3b2a1a" stroke-width="2.5" />
@@ -139,11 +192,7 @@ const rightHint = computed(() => hintBlocks(problem.value.right))
         <div v-if="revealing" class="tower-wrap" data-croc-tower="right" :data-count="problem.right.value">
           <span class="tower-total">{{ problem.right.value }}</span>
           <div class="tower">
-            <span
-              v-for="n in rangeList(problem.right.value)"
-              :key="`rt${n}`"
-              class="tower-block coral"
-            />
+            <span v-for="n in rangeList(problem.right.value)" :key="`rt${n}`" class="tower-block coral" />
           </div>
         </div>
 
@@ -167,16 +216,40 @@ const rightHint = computed(() => hintBlocks(problem.value.right))
     </div>
 
     <!-- 对错反馈浮标 -->
-    <div v-if="play.motion === 'chomp'" class="feedback-badge" data-croc-feedback="correct" aria-hidden="true">
+    <div
+      v-if="play.motion === 'chomp'"
+      class="feedback-badge"
+      data-croc-feedback="correct"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 48 48">
         <circle cx="24" cy="24" r="21" fill="#2a9d8f" stroke="#3b2a1a" stroke-width="3" />
-        <path d="M14 24.5 L21 31.5 L34.5 17.5" fill="none" stroke="#fffdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path
+          d="M14 24.5 L21 31.5 L34.5 17.5"
+          fill="none"
+          stroke="#fffdf8"
+          stroke-width="4.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     </div>
-    <div v-else-if="play.motion === 'shake'" class="feedback-badge" data-croc-feedback="wrong" aria-hidden="true">
+    <div
+      v-else-if="play.motion === 'shake'"
+      class="feedback-badge"
+      data-croc-feedback="wrong"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 48 48">
         <circle cx="24" cy="24" r="21" fill="#f4a261" stroke="#3b2a1a" stroke-width="3" />
-        <path d="M31 18 A10 10 0 1 0 33 27 M31 12 V19 H24" fill="none" stroke="#3b2a1a" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path
+          d="M31 18 A10 10 0 1 0 33 27 M31 12 V19 H24"
+          fill="none"
+          stroke="#3b2a1a"
+          stroke-width="3.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     </div>
   </div>

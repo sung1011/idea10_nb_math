@@ -38,7 +38,18 @@ describe('青蛙荷叶', () => {
     const { el } = mountFrog()
     const pads = [...el.querySelectorAll<HTMLButtonElement>('[data-pad]')]
     expect(pads).toHaveLength(10)
-    expect(pads.map((pad) => pad.textContent?.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'])
+    expect(pads.map((pad) => pad.textContent?.trim())).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
+    ])
     const cells = pads.map((pad) => pad.getAttribute('style'))
     expect(new Set(cells).size).toBe(10)
     const leftPositions = pads.map((pad) => parseFloat(pad.style.left))

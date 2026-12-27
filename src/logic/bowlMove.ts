@@ -186,7 +186,6 @@ export function bowlForDisk(play: BowlPlay): BowlPlay {
   copy.outcome = ''
   copy.locked = false
   copy.intro = ''
-  copy.input = copy.input
   return copy
 }
 

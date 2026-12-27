@@ -97,12 +97,7 @@ onUnmounted(() => {
         </header>
 
         <div class="groups">
-          <section
-            v-for="group in PLAY_GROUPS"
-            :key="group.id"
-            class="group"
-            :data-play-group="group.id"
-          >
+          <section v-for="group in PLAY_GROUPS" :key="group.id" class="group" :data-play-group="group.id">
             <header class="group-head">
               <h3 class="group-title">{{ group.title }}</h3>
               <span class="group-sub">{{ group.subtitle }}</span>
@@ -122,11 +117,7 @@ onUnmounted(() => {
                 <span class="card-emoji" aria-hidden="true">{{ item.emoji }}</span>
                 <span class="card-title">{{ item.title }}</span>
                 <span class="card-desc">{{ item.desc }}</span>
-                <span
-                  v-if="progressMap?.[item.id]"
-                  class="prog-badge"
-                  :data-play-progress="item.id"
-                >
+                <span v-if="progressMap?.[item.id]" class="prog-badge" :data-play-progress="item.id">
                   第 {{ progressMap[item.id] }} 题
                 </span>
               </button>
@@ -255,7 +246,9 @@ onUnmounted(() => {
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f4dfc0 100%);
-  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #9f7952;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #9f7952;
   font-size: 0.94rem;
   font-weight: 800;
 }

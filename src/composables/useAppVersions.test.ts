@@ -127,10 +127,7 @@ describe('版本检测', () => {
     })
     await checker.refresh()
     expect(checker.pending.value.map((item) => item.version)).toEqual(['0.3.0'])
-    payload = [
-      { id: 'v0.4.0', version: '0.4.0', date: '2026-11-26', summary: '更新的说明' },
-      ...remote,
-    ]
+    payload = [{ id: 'v0.4.0', version: '0.4.0', date: '2026-11-26', summary: '更新的说明' }, ...remote]
     await checker.refresh()
     expect(checker.pending.value.map((item) => item.version)).toEqual(['0.4.0', '0.3.0'])
 

@@ -80,7 +80,9 @@ export function emptyStickerBag(): StickerBag {
 }
 
 export function stickerUrl(id: StickerId): string {
-  const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`
   return `${base}stickers/${STICKER_FILE[id]}`
 }
 

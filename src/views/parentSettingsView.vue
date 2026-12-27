@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import learningReport from '../components/learningReport.vue'
+import learningReportCard from '../components/learningReport.vue'
 import versionRow from '../components/versionRow.vue'
 import type { VersionGroup } from '../logic/appVersion'
 import { DAILY_LIMIT_CHOICES, type DailyLimit } from '../logic/dailyPlay'
@@ -59,9 +59,7 @@ watch(
   },
 )
 
-const lockUnlocked = computed(() =>
-  parentLockPassed({ a: lockA.value, b: lockB.value }, lockInput.value),
-)
+const lockUnlocked = computed(() => parentLockPassed({ a: lockA.value, b: lockB.value }, lockInput.value))
 
 function onConfirmReset() {
   if (!lockUnlocked.value) return
@@ -145,9 +143,7 @@ function onConfirmReset() {
           固定标准
         </button>
       </div>
-      <p class="hint">
-        连续答对自动加难，连续出错自动退回一档；全部 12 种玩法均已开启错题重出。
-      </p>
+      <p class="hint">连续答对自动加难，连续出错自动退回一档；全部 12 种玩法均已开启错题重出。</p>
 
       <p class="label">护眼提醒</p>
       <div class="limit-modes" role="radiogroup" aria-label="每日轮数提醒" data-daily-limit>
@@ -175,15 +171,14 @@ function onConfirmReset() {
         </button>
       </div>
       <p class="hint" data-today-rounds>
-        今天已完成 {{ todayRounds ?? 0 }} 轮。<template v-if="dailyLimit">到 {{ dailyLimit }} 轮时温和提醒孩子休息（家长可解锁当天继续）。</template><template v-else>设定后，到轮数会温和提醒孩子休息。</template>
+        今天已完成 {{ todayRounds ?? 0 }} 轮。<template v-if="dailyLimit"
+          >到 {{ dailyLimit }} 轮时温和提醒孩子休息（家长可解锁当天继续）。</template
+        ><template v-else>设定后，到轮数会温和提醒孩子休息。</template>
       </p>
 
       <template v-if="props.learningReport">
         <p class="label">近 {{ props.learningReport.windowDays }} 天学习报告</p>
-        <learning-report
-          :report="props.learningReport"
-          :adaptive-enabled="adaptiveEnabled !== false"
-        />
+        <learning-report-card :report="props.learningReport" :adaptive-enabled="adaptiveEnabled !== false" />
       </template>
 
       <p class="label">当前版本 {{ buildVersion }}</p>
@@ -201,12 +196,7 @@ function onConfirmReset() {
 
       <template v-if="showInstall">
         <p class="label">安装到桌面</p>
-        <button
-          type="button"
-          class="install"
-          :disabled="installBusy"
-          @click="emit('install')"
-        >
+        <button type="button" class="install" :disabled="installBusy" @click="emit('install')">
           安装到桌面
         </button>
         <p class="hint" :data-install-kind="installKind">{{ installGuide }}</p>
