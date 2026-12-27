@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted, reactive } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, reactive, watchEffect } from 'vue'
 import playSwitch from './components/playSwitch.vue'
 import roundComplete from './components/roundComplete.vue'
 import updatePopover from './components/updatePopover.vue'
 import { useAppVersions } from './composables/useAppVersions'
 import { useInstallPrompt } from './composables/useInstallPrompt'
+import { scheduleIdlePrefetch } from './logic/idlePrefetch'
 import { playKindOf } from './logic/playKind'
 import {
   displayStickerId,
@@ -20,20 +21,38 @@ import {
 import completeView from './views/completeView.vue'
 import practiceView from './views/practiceView.vue'
 
-// 非默认玩法、设置页与贴纸册按需懒加载，显著缩小首屏 JS 体积
-const seesawView = defineAsyncComponent(() => import('./views/seesawView.vue'))
-const bowlView = defineAsyncComponent(() => import('./views/bowlView.vue'))
-const frogView = defineAsyncComponent(() => import('./views/frogView.vue'))
-const trainView = defineAsyncComponent(() => import('./views/trainView.vue'))
-const crocView = defineAsyncComponent(() => import('./views/crocView.vue'))
-const squirrelView = defineAsyncComponent(() => import('./views/squirrelView.vue'))
-const tenboxView = defineAsyncComponent(() => import('./views/tenboxView.vue'))
-const clockView = defineAsyncComponent(() => import('./views/clockView.vue'))
-const digitalView = defineAsyncComponent(() => import('./views/digitalView.vue'))
-const shopView = defineAsyncComponent(() => import('./views/shopView.vue'))
-const gridView = defineAsyncComponent(() => import('./views/gridView.vue'))
-const parentSettingsView = defineAsyncComponent(() => import('./views/parentSettingsView.vue'))
-const stickerAlbum = defineAsyncComponent(() => import('./components/stickerAlbum.vue'))
+// 非默认玩法、设置页与贴纸册按需懒加载，显著缩小首屏 JS 体积；
+// 首屏空闲后再按玩法顺序逐个预取，首次切换不卡、断网前也已就绪。
+const lazyLoaders = {
+  seesaw: () => import('./views/seesawView.vue'),
+  bowl: () => import('./views/bowlView.vue'),
+  frog: () => import('./views/frogView.vue'),
+  train: () => import('./views/trainView.vue'),
+  croc: () => import('./views/crocView.vue'),
+  squirrel: () => import('./views/squirrelView.vue'),
+  tenbox: () => import('./views/tenboxView.vue'),
+  clock: () => import('./views/clockView.vue'),
+  digital: () => import('./views/digitalView.vue'),
+  shop: () => import('./views/shopView.vue'),
+  grid: () => import('./views/gridView.vue'),
+  settings: () => import('./views/parentSettingsView.vue'),
+  album: () => import('./components/stickerAlbum.vue'),
+  rest: () => import('./components/restReminder.vue'),
+}
+const seesawView = defineAsyncComponent(lazyLoaders.seesaw)
+const bowlView = defineAsyncComponent(lazyLoaders.bowl)
+const frogView = defineAsyncComponent(lazyLoaders.frog)
+const trainView = defineAsyncComponent(lazyLoaders.train)
+const crocView = defineAsyncComponent(lazyLoaders.croc)
+const squirrelView = defineAsyncComponent(lazyLoaders.squirrel)
+const tenboxView = defineAsyncComponent(lazyLoaders.tenbox)
+const clockView = defineAsyncComponent(lazyLoaders.clock)
+const digitalView = defineAsyncComponent(lazyLoaders.digital)
+const shopView = defineAsyncComponent(lazyLoaders.shop)
+const gridView = defineAsyncComponent(lazyLoaders.grid)
+const parentSettingsView = defineAsyncComponent(lazyLoaders.settings)
+const stickerAlbum = defineAsyncComponent(lazyLoaders.album)
+const restReminder = defineAsyncComponent(lazyLoaders.rest)
 
 const session = createAppSession()
 const state = reactive(session.state)
@@ -128,14 +147,26 @@ function onOuterPointer(event: MouseEvent) {
   }
 }
 
+// 家长「柔和动画」：给根节点挂 calm-motion，全局关闭 CSS 动效
+watchEffect(() => {
+  if (typeof document === 'undefined') return
+  document.documentElement.classList.toggle('calm-motion', state.stats.calmMotion === true)
+})
+
+let cancelPrefetch: () => void = () => undefined
+
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('click', onOuterPointer)
+  if (import.meta.env.PROD) {
+    cancelPrefetch = scheduleIdlePrefetch(Object.values(lazyLoaders))
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('click', onOuterPointer)
+  cancelPrefetch()
   session.dispose()
 })
 </script>
@@ -339,6 +370,9 @@ onUnmounted(() => {
     <parent-settings-view
       v-else-if="state.view === 'settings'"
       :sound-enabled="state.stats.soundEnabled !== false"
+      :calm-motion="state.stats.calmMotion === true"
+      :daily-limit="state.stats.dailyLimit"
+      :today-rounds="state.todayRounds"
       :storage-message="state.storageMessage"
       :reset-confirming="state.resetConfirming"
       :build-version="versions.buildVersion"
@@ -351,6 +385,8 @@ onUnmounted(() => {
       :install-busy="installBusy"
       @close="session.closeSettings"
       @sound="session.setSoundEnabled"
+      @motion="session.setCalmMotion"
+      @daily-limit="session.setDailyLimit"
       @reset-ask="session.requestReset"
       @reset-cancel="session.cancelReset"
       @reset-confirm="session.confirmReset"
@@ -364,6 +400,14 @@ onUnmounted(() => {
       :counts="stickerCounts"
       @close="session.closeAlbum"
       @tap="session.playAlbumTap"
+    />
+
+    <rest-reminder
+      v-if="state.restPrompt && state.stats.dailyLimit"
+      :rounds="state.todayRounds"
+      :limit="state.stats.dailyLimit"
+      @rest="session.dismissRest"
+      @unlock="session.unlockRest"
     />
   </div>
 </template>

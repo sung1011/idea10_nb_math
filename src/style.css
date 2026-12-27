@@ -108,3 +108,12 @@ input:focus-visible {
     transition: none !important;
   }
 }
+
+/* 家长设置「柔和（少动效）」：不依赖系统设置，同样全局关闭动效 */
+html.calm-motion *,
+html.calm-motion *::before,
+html.calm-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

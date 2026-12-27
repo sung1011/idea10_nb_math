@@ -1,6 +1,16 @@
 import { reactive } from 'vue'
 import { clearAcked } from '../logic/appVersion'
 import {
+  clearDaily,
+  isDailyLimit,
+  localDateKey,
+  readDaily,
+  restMessage,
+  shouldRemindRest,
+  writeDaily,
+  type DailyLimit,
+} from '../logic/dailyPlay'
+import {
   BOWL_BOUNCE_MS,
   BOWL_CELEBRATE_MS,
   BOWL_COVER_MS,
@@ -138,19 +148,24 @@ export function createAppSession(
     reducedMotion?: () => boolean
     synth?: SpeakSynth | null
     sound?: SoundPlayer
+    now?: () => number
   } = {},
 ) {
   const storage = options.storage ?? browserStorage()
   const rng = options.rng ?? Math.random
   const delay = options.delay ?? ((fn, ms) => window.setTimeout(fn, ms))
   const cancelDelay = options.cancelDelay ?? ((id) => window.clearTimeout(id))
-  const reducedMotion =
+  const now = options.now ?? Date.now
+  const systemReducedMotion =
     options.reducedMotion ??
     (() =>
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  // 家长「柔和动画」与系统「减少动态效果」任一开启，都跳过 JS 动效等待
+  const reducedMotion = () => state.stats.calmMotion === true || systemReducedMotion()
   const loaded = loadSave(storage)
+  const initialDaily = readDaily(storage, localDateKey(now()))
   let hydrated = false
 
   const synthOf = () =>
@@ -195,6 +210,9 @@ export function createAppSession(
     shopSticker: '',
     gridSticker: '',
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
+    todayRounds: initialDaily.rounds,
+    restUnlocked: initialDaily.unlocked,
+    restPrompt: false,
     seesaw: null,
     bowl: null,
     frog: null,
@@ -329,7 +347,60 @@ export function createAppSession(
     })
     const stickerCounts = incrementStickerCount(baseCounts, dealt.id)
     sound.play('complete')
+    countDailyRound()
     return { id: dealt.id, unlocked, stickerCounts }
+  }
+
+  function syncDaily() {
+    const daily = readDaily(storage, localDateKey(now()))
+    state.todayRounds = daily.rounds
+    state.restUnlocked = daily.unlocked
+    return daily
+  }
+
+  // 每完成一轮（任一玩法都会发贴纸）计入今日轮数，达到家长设定时温和提醒休息
+  function countDailyRound() {
+    const daily = syncDaily()
+    const next = { ...daily, rounds: daily.rounds + 1 }
+    writeDaily(storage, next)
+    state.todayRounds = next.rounds
+    if (!shouldRemindRest(next, state.stats.dailyLimit)) return
+    state.restPrompt = true
+    delay(() => {
+      if (state.restPrompt) sayChinese(restMessage(state.todayRounds))
+    }, 900)
+  }
+
+  function dismissRest() {
+    if (!state.restPrompt) return
+    state.restPrompt = false
+    cancelSpeech()
+    sound.play('tap')
+  }
+
+  function unlockRest() {
+    const daily = syncDaily()
+    writeDaily(storage, { ...daily, unlocked: true })
+    state.restUnlocked = true
+    state.restPrompt = false
+    cancelSpeech()
+    sound.play('tap')
+  }
+
+  function setDailyLimit(limit: DailyLimit | null) {
+    persistAll({
+      ...state.stats,
+      dailyLimit: isDailyLimit(limit) ? limit : undefined,
+    })
+    sound.play('tap')
+  }
+
+  function setCalmMotion(calm: boolean) {
+    persistAll({
+      ...state.stats,
+      calmMotion: calm ? true : undefined,
+    })
+    sound.play('tap')
   }
 
   function finishRound() {
@@ -503,6 +574,8 @@ export function createAppSession(
     }
     state.settingsOpenedMode = state.mode
     state.resetConfirming = false
+    state.restPrompt = false
+    syncDaily()
     state.view = 'settings'
     persistAll()
   }
@@ -640,6 +713,10 @@ export function createAppSession(
       return
     }
     clearAcked(storage)
+    clearDaily(storage)
+    state.todayRounds = 0
+    state.restUnlocked = false
+    state.restPrompt = false
     classic.clearAllTimers()
     advanced.clearAllTimers()
     state.writable = true
@@ -679,6 +756,13 @@ export function createAppSession(
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    if (state.restPrompt) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        dismissRest()
+      }
+      return
+    }
     dispatchSessionKeydown(event, state, {
       closeAlbum,
       closeSettings,
@@ -739,6 +823,10 @@ export function createAppSession(
     closeAlbum,
     playAlbumTap,
     setSoundEnabled,
+    setCalmMotion,
+    setDailyLimit,
+    dismissRest,
+    unlockRest,
     tapDigit,
     tapDelete,
     tapConfirm,

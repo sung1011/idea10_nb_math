@@ -2,7 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import versionRow from '../components/versionRow.vue'
 import type { VersionGroup } from '../logic/appVersion'
+import { DAILY_LIMIT_CHOICES, type DailyLimit } from '../logic/dailyPlay'
 import type { InstallKind } from '../logic/installPrompt'
+import { parentLockPassed, rollParentLock as rollLock } from '../logic/parentLock'
 
 const props = defineProps<{
   storageMessage: string
@@ -16,11 +18,16 @@ const props = defineProps<{
   installGuide: string
   installBusy: boolean
   soundEnabled?: boolean
+  calmMotion?: boolean
+  dailyLimit?: DailyLimit
+  todayRounds?: number
 }>()
 
 const emit = defineEmits<{
   close: []
   sound: [enabled: boolean]
+  motion: [calm: boolean]
+  dailyLimit: [limit: DailyLimit | null]
   resetAsk: []
   resetCancel: []
   resetConfirm: []
@@ -33,8 +40,9 @@ const lockB = ref(8)
 const lockInput = ref('')
 
 function rollParentLock() {
-  lockA.value = 6 + Math.floor(Math.random() * 4)
-  lockB.value = 4 + Math.floor(Math.random() * 6)
+  const next = rollLock()
+  lockA.value = next.a
+  lockB.value = next.b
   lockInput.value = ''
 }
 
@@ -46,10 +54,9 @@ watch(
   },
 )
 
-const lockUnlocked = computed(() => {
-  const parsed = Number(lockInput.value.trim())
-  return Number.isInteger(parsed) && parsed === lockA.value * lockB.value
-})
+const lockUnlocked = computed(() =>
+  parentLockPassed({ a: lockA.value, b: lockB.value }, lockInput.value),
+)
 
 function onConfirmReset() {
   if (!lockUnlocked.value) return
@@ -60,7 +67,7 @@ function onConfirmReset() {
 <template>
   <section class="settings">
     <header class="head">
-      <p class="head-note">声音、版本与本机数据</p>
+      <p class="head-note">声音、护眼、版本与本机数据</p>
       <button type="button" class="back" @click="emit('close')">返回</button>
     </header>
 
@@ -86,6 +93,58 @@ function onConfirmReset() {
           静音
         </button>
       </div>
+
+      <p class="label">动画</p>
+      <div class="sound-modes" role="radiogroup" aria-label="动画强度" data-motion-toggle>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: calmMotion !== true }"
+          :aria-pressed="calmMotion !== true"
+          @click="emit('motion', false)"
+        >
+          标准动画
+        </button>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: calmMotion === true }"
+          :aria-pressed="calmMotion === true"
+          data-motion-calm
+          @click="emit('motion', true)"
+        >
+          柔和（少动效）
+        </button>
+      </div>
+
+      <p class="label">护眼提醒</p>
+      <div class="limit-modes" role="radiogroup" aria-label="每日轮数提醒" data-daily-limit>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: dailyLimit == null }"
+          :aria-pressed="dailyLimit == null"
+          data-daily-limit-option="0"
+          @click="emit('dailyLimit', null)"
+        >
+          不限
+        </button>
+        <button
+          v-for="choice in DAILY_LIMIT_CHOICES"
+          :key="choice"
+          type="button"
+          class="chip"
+          :class="{ on: dailyLimit === choice }"
+          :aria-pressed="dailyLimit === choice"
+          :data-daily-limit-option="choice"
+          @click="emit('dailyLimit', choice)"
+        >
+          {{ choice }} 轮
+        </button>
+      </div>
+      <p class="hint" data-today-rounds>
+        今天已完成 {{ todayRounds ?? 0 }} 轮。<template v-if="dailyLimit">到 {{ dailyLimit }} 轮时温和提醒孩子休息（家长可解锁当天继续）。</template><template v-else>设定后，到轮数会温和提醒孩子休息。</template>
+      </p>
 
       <p class="label">当前版本 {{ buildVersion }}</p>
       <p v-if="pending.length === 0" class="locked">已是最新</p>
@@ -244,6 +303,17 @@ function onConfirmReset() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.limit-modes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.limit-modes .chip {
+  padding-left: 4px;
+  padding-right: 4px;
 }
 
 .locked {

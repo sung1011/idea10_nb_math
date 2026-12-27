@@ -1,3 +1,4 @@
+import { isDailyLimit } from '../logic/dailyPlay'
 import { bowlForDisk, createBowlPlay, hasBowlProgress, type BowlPlay } from '../logic/bowlMove'
 import { clockForDisk, hasClockProgress, type ClockPlay } from '../logic/clockMove'
 import type { ClockFilter } from '../logic/clockProblem'
@@ -98,6 +99,12 @@ export type AppState = {
   shopSticker: StickerId | ''
   gridSticker: StickerId | ''
   stickerBag: StickerBag
+  /** 今日已完成轮数（所有玩法合计） */
+  todayRounds: number
+  /** 家长今日已解锁，不再提醒休息 */
+  restUnlocked: boolean
+  /** 正在显示休息提醒 */
+  restPrompt: boolean
   seesaw: SeesawPlay | null
   bowl: BowlPlay | null
   frog: FrogPlay | null
@@ -247,6 +254,8 @@ export function statsOnly(data: SaveData): SaveData {
     })(),
     ...(data.missedKeys && data.missedKeys.length > 0 ? { missedKeys: data.missedKeys } : {}),
     ...(data.soundEnabled === false ? { soundEnabled: false } : {}),
+    ...(data.calmMotion === true ? { calmMotion: true } : {}),
+    ...(isDailyLimit(data.dailyLimit) ? { dailyLimit: data.dailyLimit } : {}),
     play: data.play ?? null,
   }
 }
