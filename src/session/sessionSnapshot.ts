@@ -1,4 +1,5 @@
 import { isDailyLimit } from '../logic/dailyPlay'
+import type { LearningReport } from '../logic/learningState'
 import { bowlForDisk, createBowlPlay, hasBowlProgress, type BowlPlay } from '../logic/bowlMove'
 import { clockForDisk, hasClockProgress, type ClockPlay } from '../logic/clockMove'
 import type { ClockFilter } from '../logic/clockProblem'
@@ -105,6 +106,8 @@ export type AppState = {
   restUnlocked: boolean
   /** 正在显示休息提醒 */
   restPrompt: boolean
+  /** 近 7 天学习报告（供家长设置页展示） */
+  learningReport: LearningReport
   seesaw: SeesawPlay | null
   bowl: BowlPlay | null
   frog: FrogPlay | null
@@ -255,6 +258,7 @@ export function statsOnly(data: SaveData): SaveData {
     ...(data.missedKeys && data.missedKeys.length > 0 ? { missedKeys: data.missedKeys } : {}),
     ...(data.soundEnabled === false ? { soundEnabled: false } : {}),
     ...(data.calmMotion === true ? { calmMotion: true } : {}),
+    ...(data.adaptiveEnabled === false ? { adaptiveEnabled: false } : {}),
     ...(isDailyLimit(data.dailyLimit) ? { dailyLimit: data.dailyLimit } : {}),
     play: data.play ?? null,
   }

@@ -1,4 +1,9 @@
-import { ROUND_SIZE, shuffle } from './makeProblem'
+import {
+  DEFAULT_DIFFICULTY,
+  ROUND_SIZE,
+  shuffle,
+  type DifficultyLevel,
+} from './makeProblem'
 
 export type DigitalTime = {
   hour: number // 1..12
@@ -16,6 +21,15 @@ export function pad2(n: number): string {
 
 export function digitalKey(t: DigitalTime): string {
   return `${pad2(t.hour)}:${pad2(t.minute)}`
+}
+
+export function parseDigitalKey(key: string): DigitalTime | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(key)
+  if (!m) return null
+  const hour = Number(m[1])
+  const minute = Number(m[2])
+  const t: DigitalTime = { hour, minute }
+  return isDigitalTime(t) ? t : null
 }
 
 export function formatDigitalHour(t: DigitalTime): string {
@@ -148,14 +162,15 @@ function makeChoices(target: DigitalTime, rng: () => number): DigitalTime[] {
 
 /**
  * 生成一局 10 题「⏱️ 电子表」：
- * - 3 道整点（:00）
- * - 3 道半点（:30）
- * - 2 道前导零分钟（:05，检验 05 与 50、时与分）
- * - 2 道一刻/三刻/整十分（:10/:15/:20/:40/:45/:50）
+ * - 标准档（difficulty=2）：3 整点 + 3 半点 + 2 前导零 (:05) + 2 刻度分
+ * - 基础档（difficulty=1）：5 整点 + 4 半点 + 1 整十分
+ * - 进阶档（difficulty=3）：1 整点 + 2 半点 + 3 前导零 + 4 刻度分
  */
 export function makeDigitalRound(
   rng: () => number = Math.random,
   count = ROUND_SIZE,
+  missedKeys: readonly string[] = [],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): DigitalProblem[] {
   const hours = shuffle(
     Array.from({ length: 12 }, (_, idx) => idx + 1),
@@ -165,7 +180,13 @@ export function makeDigitalRound(
     hours.filter((h) => h !== 5),
     rng,
   )
-  const quarterPool = shuffle([15, 45, 20, 40, 10, 50], rng)
+  const quarterPool =
+    difficulty === 1
+      ? shuffle([10, 20, 40, 50], rng)
+      : difficulty === 3
+        ? shuffle([15, 45, 25, 35, 40, 50, 20], rng)
+        : shuffle([15, 45, 20, 40, 10, 50], rng)
+  const leadingZeroMins = difficulty === 3 ? shuffle([5, 3, 8, 5, 4, 9], rng) : [5]
   const extraHours = shuffle(
     Array.from({ length: 12 }, (_, idx) => idx + 1),
     rng,
@@ -181,29 +202,45 @@ export function makeDigitalRound(
     return true
   }
 
-  // 3 道整点
+  const seedCap = Math.min(3, Math.max(1, count - 2))
+  for (const raw of missedKeys) {
+    if (targets.length >= seedCap) break
+    const parsed = parseDigitalKey(raw)
+    if (!parsed) continue
+    pushUnique(parsed)
+  }
+
+  const wholeCap =
+    difficulty === 1 ? Math.min(5, count) : difficulty === 3 ? Math.min(1, count) : Math.min(3, count)
+  const halfCap =
+    difficulty === 1 ? Math.min(9, count) : difficulty === 3 ? Math.min(3, count) : Math.min(6, count)
+  const zeroCap =
+    difficulty === 1 ? halfCap : difficulty === 3 ? Math.min(6, count) : Math.min(8, count)
+
+  // 整点
   for (const h of hours) {
-    if (targets.length >= Math.min(3, count)) break
+    if (targets.length >= wholeCap) break
     pushUnique({ hour: h, minute: 0 })
   }
-  // 3 道半点
+  // 半点
   for (const h of shuffle(hours, rng)) {
-    if (targets.length >= Math.min(6, count)) break
+    if (targets.length >= halfCap) break
     pushUnique({ hour: h, minute: 30 })
   }
-  // 2 道前导零分钟 (:05)
-  for (const h of leadingZeroHours) {
-    if (targets.length >= Math.min(8, count)) break
-    pushUnique({ hour: h, minute: 5 })
+  // 前导零分钟
+  for (let i = 0; i < leadingZeroHours.length && targets.length < zeroCap; i += 1) {
+    const h = leadingZeroHours[i]!
+    const m = leadingZeroMins[i % leadingZeroMins.length]!
+    pushUnique({ hour: h, minute: m })
   }
-  // 2 道常见刻度分 (:15 / :45 / :20 / :40 / :10 / :50)
+  // 常见刻度分
   for (let i = 0; i < extraHours.length && targets.length < count; i += 1) {
     const h = extraHours[i]!
     const m = quarterPool[i % quarterPool.length]!
     pushUnique({ hour: h, minute: m })
   }
 
-  return shuffle(targets, rng).map((target) => ({
+  return shuffle(targets.slice(0, count), rng).map((target) => ({
     target,
     choices: makeChoices(target, rng),
   }))

@@ -1,4 +1,9 @@
-import { ROUND_SIZE, shuffle } from './makeProblem'
+import {
+  DEFAULT_DIFFICULTY,
+  ROUND_SIZE,
+  shuffle,
+  type DifficultyLevel,
+} from './makeProblem'
 
 export type ShopKind = 'pay' | 'change'
 export type ShopCoin = 1 | 5 | 10
@@ -83,11 +88,35 @@ export function isShopProblem(raw: unknown): raw is ShopProblem {
   )
 }
 
+export function shopKey(p: ShopProblem): string {
+  return p.kind === 'pay' ? `pay:${p.price}` : `change:${p.paid}:${p.price}`
+}
+
+export function parseShopKey(
+  key: string,
+): { kind: 'pay'; price: number } | { kind: 'change'; paid: 10 | 20; price: number } | null {
+  const payMatch = /^pay:(\d{1,2})$/.exec(key)
+  if (payMatch) {
+    const price = Number(payMatch[1])
+    return price >= 2 && price <= 19 ? { kind: 'pay', price } : null
+  }
+  const changeMatch = /^change:(10|20):(\d{1,2})$/.exec(key)
+  if (changeMatch) {
+    const paid = Number(changeMatch[1]) as 10 | 20
+    const price = Number(changeMatch[2])
+    const target = paid - price
+    return price >= 1 && price < paid && target >= 1 && target <= 15
+      ? { kind: 'change', paid, price }
+      : null
+  }
+  return null
+}
+
 export type ShopFilter = 'mix' | 'pay' | 'change'
 
 /**
  * 生成一局 10 题「🛒 小卖部」：
- * - mix: 5 道硬币凑钱付账 + 5 道收钱找零（默认）
+ * - mix: 默认 5 道付钱 + 5 道找零（基础偏小额付钱/10元找零，进阶偏大额付钱/20元找零）
  * - pay: 全部付钱凑硬币
  * - change: 全部收钱找零
  */
@@ -95,16 +124,79 @@ export function makeShopRound(
   rng: () => number = Math.random,
   count = ROUND_SIZE,
   filter: ShopFilter = 'mix',
+  missedKeys: readonly string[] = [],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): ShopProblem[] {
   const items = shuffle([...SHOP_ITEMS], rng)
-  const payCount = filter === 'pay' ? count : filter === 'change' ? 0 : Math.ceil(count / 2)
-  const changeCount = count - payCount
+  const problems: ShopProblem[] = []
+  const seen = new Set<string>()
+  let idx = 0
+  const seedCap = Math.min(3, Math.max(1, count - 2))
 
-  // 付钱：既有 10 以内（如 6/7/8/9）也有十几元（如 11/12/13/15/16/17）锻炼 10+5+1 组合
-  const payPrices = shuffle([4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18], rng).slice(0, payCount)
+  for (const raw of missedKeys) {
+    if (problems.length >= seedCap) break
+    const parsed = parseShopKey(raw)
+    if (!parsed) continue
+    if (filter === 'pay' && parsed.kind !== 'pay') continue
+    if (filter === 'change' && parsed.kind !== 'change') continue
+    const item = items[idx % items.length]!.id
+    const built: ShopProblem =
+      parsed.kind === 'pay'
+        ? { kind: 'pay', item, price: parsed.price, paid: 0, target: parsed.price }
+        : { kind: 'change', item, price: parsed.price, paid: parsed.paid, target: parsed.paid - parsed.price }
+    const k = shopKey(built)
+    if (seen.has(k) || !isShopProblem(built)) continue
+    seen.add(k)
+    problems.push(built)
+    idx += 1
+  }
 
-  // 找零：10 元买 1..8 元 或 20 元买 11..18 元（找零额 2..9 元为主，另含少量 11..14 元）
-  const changeCandidates: Array<{ paid: number; price: number }> = [
+  const targetPayCount =
+    filter === 'pay'
+      ? count
+      : filter === 'change'
+        ? 0
+        : difficulty === 1
+          ? Math.min(count, Math.ceil(count * 0.7))
+          : difficulty === 3
+            ? Math.max(2, Math.floor(count * 0.3))
+            : Math.ceil(count / 2)
+
+  const payCount = Math.max(0, targetPayCount - problems.filter((p) => p.kind === 'pay').length)
+  const changeCount = Math.max(0, count - problems.length - payCount)
+
+  const payPool =
+    difficulty === 1
+      ? [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      : difficulty === 3
+        ? [12, 13, 14, 15, 16, 17, 18, 19, 9, 11]
+        : [4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18]
+
+  const easyChange: Array<{ paid: number; price: number }> = [
+    { paid: 10, price: 2 },
+    { paid: 10, price: 3 },
+    { paid: 10, price: 4 },
+    { paid: 10, price: 5 },
+    { paid: 10, price: 6 },
+    { paid: 10, price: 7 },
+    { paid: 10, price: 8 },
+    { paid: 10, price: 9 },
+    { paid: 20, price: 15 },
+    { paid: 20, price: 16 },
+  ]
+  const hardChange: Array<{ paid: number; price: number }> = [
+    { paid: 20, price: 8 },
+    { paid: 20, price: 9 },
+    { paid: 20, price: 11 },
+    { paid: 20, price: 12 },
+    { paid: 20, price: 13 },
+    { paid: 20, price: 14 },
+    { paid: 20, price: 16 },
+    { paid: 20, price: 17 },
+    { paid: 20, price: 7 },
+    { paid: 10, price: 3 },
+  ]
+  const stdChange: Array<{ paid: number; price: number }> = [
     { paid: 10, price: 2 },
     { paid: 10, price: 3 },
     { paid: 10, price: 4 },
@@ -120,11 +212,15 @@ export function makeShopRound(
     { paid: 20, price: 8 },
     { paid: 20, price: 9 },
   ]
-  const changePicked = shuffle(changeCandidates, rng).slice(0, changeCount)
+  const changeCandidates =
+    difficulty === 1 ? easyChange : difficulty === 3 ? hardChange : stdChange
 
-  const problems: ShopProblem[] = []
-  let idx = 0
-  for (const price of payPrices) {
+  let addedPay = 0
+  for (const price of shuffle([...payPool, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18], rng)) {
+    if (addedPay >= payCount || problems.length >= count) break
+    const k = `pay:${price}`
+    if (seen.has(k)) continue
+    seen.add(k)
     problems.push({
       kind: 'pay',
       item: items[idx % items.length]!.id,
@@ -133,8 +229,15 @@ export function makeShopRound(
       target: price,
     })
     idx += 1
+    addedPay += 1
   }
-  for (const c of changePicked) {
+
+  let addedChange = 0
+  for (const c of shuffle([...changeCandidates, ...stdChange], rng)) {
+    if (addedChange >= changeCount || problems.length >= count) break
+    const k = `change:${c.paid}:${c.price}`
+    if (seen.has(k)) continue
+    seen.add(k)
     problems.push({
       kind: 'change',
       item: items[idx % items.length]!.id,
@@ -143,6 +246,8 @@ export function makeShopRound(
       target: c.paid - c.price,
     })
     idx += 1
+    addedChange += 1
   }
-  return shuffle(problems, rng)
+
+  return shuffle(problems.slice(0, count), rng)
 }

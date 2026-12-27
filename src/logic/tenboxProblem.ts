@@ -1,4 +1,11 @@
-import { ROUND_SIZE, shuffle, type Mode, type Op } from './makeProblem'
+import {
+  DEFAULT_DIFFICULTY,
+  ROUND_SIZE,
+  shuffle,
+  type DifficultyLevel,
+  type Mode,
+  type Op,
+} from './makeProblem'
 
 export type TenboxProblem = {
   a: number
@@ -9,6 +16,17 @@ export type TenboxProblem = {
 
 export function tenboxSignature(p: TenboxProblem): string {
   return `${p.a}${p.op}${p.b}`
+}
+
+export function parseTenboxKey(key: string): TenboxProblem | null {
+  const m = /^(\d{1,2})([+-])(\d)$/.exec(key)
+  if (!m) return null
+  const a = Number(m[1])
+  const op = m[2] as Op
+  const b = Number(m[3])
+  const answer = op === '+' ? a + b : a - b
+  const problem: TenboxProblem = { a, op, b, answer }
+  return isTenboxProblem(problem) ? problem : null
 }
 
 export function isTenboxProblem(raw: unknown): raw is TenboxProblem {
@@ -66,6 +84,26 @@ function buildSubPool(): TenboxProblem[] {
 const ADD_POOL = buildAddPool()
 const SUB_POOL = buildSubPool()
 
+function filterTenboxPool(
+  pool: readonly TenboxProblem[],
+  op: Op,
+  difficulty: DifficultyLevel,
+): readonly TenboxProblem[] {
+  if (difficulty === 2) return pool
+  if (op === '+') {
+    const filtered =
+      difficulty === 1
+        ? pool.filter((p) => p.a >= 8)
+        : pool.filter((p) => p.a <= 8 && p.b >= 5)
+    return filtered.length >= 6 ? filtered : pool
+  }
+  const filtered =
+    difficulty === 1
+      ? pool.filter((p) => p.a <= 13 || p.b === 9)
+      : pool.filter((p) => p.a >= 13 && p.b >= 6 && p.b <= 8)
+  return filtered.length >= 6 ? filtered : pool
+}
+
 function takeUnique(
   pool: readonly TenboxProblem[],
   count: number,
@@ -93,14 +131,46 @@ export function makeTenboxRound(
   mode: Mode = 'mix',
   rng: () => number = Math.random,
   count = ROUND_SIZE,
+  missedKeys: readonly string[] = [],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): TenboxProblem[] {
   const seen = new Set<string>()
-  if (mode === 'add') return takeUnique(ADD_POOL, count, rng, seen)
-  if (mode === 'sub') return takeUnique(SUB_POOL, count, rng, seen)
-  const addCount = Math.ceil(count / 2)
-  const subCount = count - addCount
-  return shuffle(
-    [...takeUnique(ADD_POOL, addCount, rng, seen), ...takeUnique(SUB_POOL, subCount, rng, seen)],
-    rng,
-  )
+  const picked: TenboxProblem[] = []
+  const seedCap = Math.min(3, Math.max(1, count - 2))
+
+  for (const raw of missedKeys) {
+    if (picked.length >= seedCap) break
+    const parsed = parseTenboxKey(raw)
+    if (!parsed) continue
+    if (mode === 'add' && parsed.op !== '+') continue
+    if (mode === 'sub' && parsed.op !== '-') continue
+    const sig = tenboxSignature(parsed)
+    if (seen.has(sig)) continue
+    seen.add(sig)
+    picked.push(parsed)
+  }
+
+  const addPool = filterTenboxPool(ADD_POOL, '+', difficulty)
+  const subPool = filterTenboxPool(SUB_POOL, '-', difficulty)
+
+  if (mode === 'add') {
+    picked.push(...takeUnique(addPool, count - picked.length, rng, seen))
+    if (picked.length < count) picked.push(...takeUnique(ADD_POOL, count - picked.length, rng, seen))
+    return shuffle(picked.slice(0, count), rng)
+  }
+  if (mode === 'sub') {
+    picked.push(...takeUnique(subPool, count - picked.length, rng, seen))
+    if (picked.length < count) picked.push(...takeUnique(SUB_POOL, count - picked.length, rng, seen))
+    return shuffle(picked.slice(0, count), rng)
+  }
+
+  const targetAdd = Math.ceil(count / 2)
+  const needAdd = Math.max(0, targetAdd - picked.filter((p) => p.op === '+').length)
+  const needSub = Math.max(0, count - picked.length - needAdd)
+  picked.push(...takeUnique(addPool, needAdd, rng, seen))
+  picked.push(...takeUnique(subPool, needSub, rng, seen))
+  if (picked.length < count) {
+    picked.push(...takeUnique([...ADD_POOL, ...SUB_POOL], count - picked.length, rng, seen))
+  }
+  return shuffle(picked.slice(0, count), rng)
 }

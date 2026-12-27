@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import learningReport from '../components/learningReport.vue'
 import versionRow from '../components/versionRow.vue'
 import type { VersionGroup } from '../logic/appVersion'
 import { DAILY_LIMIT_CHOICES, type DailyLimit } from '../logic/dailyPlay'
 import type { InstallKind } from '../logic/installPrompt'
+import type { LearningReport } from '../logic/learningState'
 import { parentLockPassed, rollParentLock as rollLock } from '../logic/parentLock'
 
 const props = defineProps<{
@@ -19,14 +21,17 @@ const props = defineProps<{
   installBusy: boolean
   soundEnabled?: boolean
   calmMotion?: boolean
+  adaptiveEnabled?: boolean
   dailyLimit?: DailyLimit
   todayRounds?: number
+  learningReport?: LearningReport
 }>()
 
 const emit = defineEmits<{
   close: []
   sound: [enabled: boolean]
   motion: [calm: boolean]
+  adaptive: [enabled: boolean]
   dailyLimit: [limit: DailyLimit | null]
   resetAsk: []
   resetCancel: []
@@ -67,7 +72,7 @@ function onConfirmReset() {
 <template>
   <section class="settings">
     <header class="head">
-      <p class="head-note">声音、护眼、版本与本机数据</p>
+      <p class="head-note">声音、护眼、学习报告与本机数据</p>
       <button type="button" class="back" @click="emit('close')">返回</button>
     </header>
 
@@ -117,6 +122,33 @@ function onConfirmReset() {
         </button>
       </div>
 
+      <p class="label">自适应难度</p>
+      <div class="sound-modes" role="radiogroup" aria-label="自适应难度" data-adaptive-toggle>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: adaptiveEnabled !== false }"
+          :aria-pressed="adaptiveEnabled !== false"
+          data-adaptive-on
+          @click="emit('adaptive', true)"
+        >
+          自动升降
+        </button>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: adaptiveEnabled === false }"
+          :aria-pressed="adaptiveEnabled === false"
+          data-adaptive-off
+          @click="emit('adaptive', false)"
+        >
+          固定标准
+        </button>
+      </div>
+      <p class="hint">
+        连续答对自动加难，连续出错自动退回一档；全部 12 种玩法均已开启错题重出。
+      </p>
+
       <p class="label">护眼提醒</p>
       <div class="limit-modes" role="radiogroup" aria-label="每日轮数提醒" data-daily-limit>
         <button
@@ -145,6 +177,14 @@ function onConfirmReset() {
       <p class="hint" data-today-rounds>
         今天已完成 {{ todayRounds ?? 0 }} 轮。<template v-if="dailyLimit">到 {{ dailyLimit }} 轮时温和提醒孩子休息（家长可解锁当天继续）。</template><template v-else>设定后，到轮数会温和提醒孩子休息。</template>
       </p>
+
+      <template v-if="props.learningReport">
+        <p class="label">近 {{ props.learningReport.windowDays }} 天学习报告</p>
+        <learning-report
+          :report="props.learningReport"
+          :adaptive-enabled="adaptiveEnabled !== false"
+        />
+      </template>
 
       <p class="label">当前版本 {{ buildVersion }}</p>
       <p v-if="pending.length === 0" class="locked">已是最新</p>

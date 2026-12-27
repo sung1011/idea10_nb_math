@@ -1,3 +1,5 @@
+import type { DifficultyLevel } from '../logic/makeProblem'
+import type { PlayKind } from '../logic/playKind'
 import type { SoundPlayer } from '../logic/soundEffects'
 import type { StickerCounts, StickerId } from '../logic/stickerPool'
 import type { SaveData } from '../storage/appStorage'
@@ -39,6 +41,17 @@ export type AwardResult = {
   stickerCounts: StickerCounts
 }
 
+export type RecordRoundLearningInput<T> = {
+  kind: PlayKind
+  problems: readonly T[]
+  wrongOnce: readonly boolean[]
+  firstTry: number
+  keyOf: (problem: T) => string
+  isValidKey?: (key: string) => boolean
+  mistakeTagOf: (problem: T) => string
+  updateMissedInStore?: boolean
+}
+
 export type SessionContext = {
   state: AppState
   rng: () => number
@@ -50,5 +63,8 @@ export type SessionContext = {
   cancelSpeech: () => void
   persistAll: (nextStats?: SaveData) => boolean
   awardSticker: () => AwardResult
+  missedFor: (kind: PlayKind) => readonly string[]
+  difficultyFor: (kind: PlayKind) => DifficultyLevel
+  recordLearning: <T>(input: RecordRoundLearningInput<T>) => void
   flushAllMoves: () => void
 }

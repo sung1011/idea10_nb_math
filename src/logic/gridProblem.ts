@@ -1,4 +1,9 @@
-import { ROUND_SIZE, shuffle } from './makeProblem'
+import {
+  DEFAULT_DIFFICULTY,
+  ROUND_SIZE,
+  shuffle,
+  type DifficultyLevel,
+} from './makeProblem'
 
 export type GridSlot = 'top' | 'left' | 'center' | 'right' | 'bottom'
 
@@ -67,6 +72,42 @@ export function isGridProblem(raw: unknown): raw is GridProblem {
   return false
 }
 
+export function gridKey(p: GridProblem): string {
+  if (p.kind === 'cross') return `cross:${p.center}:${p.missing}`
+  return `seq:${p.step}:${p.values[0]}:${p.missingIndex}`
+}
+
+export function parseGridKey(key: string): GridProblem | null {
+  const crossMatch = /^cross:(\d{2}):(top|left|center|right|bottom)$/.exec(key)
+  if (crossMatch) {
+    const center = Number(crossMatch[1])
+    const missing = crossMatch[2] as GridSlot
+    const problem: GridCrossProblem = {
+      kind: 'cross',
+      center,
+      missing,
+      answer: crossValueFor(center, missing),
+    }
+    return isGridProblem(problem) ? problem : null
+  }
+  const seqMatch = /^seq:(-?\d{1,2}):(\d{1,2}):(\d)$/.exec(key)
+  if (seqMatch) {
+    const step = Number(seqMatch[1])
+    const start = Number(seqMatch[2])
+    const missingIndex = Number(seqMatch[3])
+    const values = Array.from({ length: 5 }, (_, idx) => start + idx * step)
+    const problem: GridSeqProblem = {
+      kind: 'seq',
+      values,
+      step,
+      missingIndex,
+      answer: values[missingIndex] ?? -1,
+    }
+    return isGridProblem(problem) ? problem : null
+  }
+  return null
+}
+
 function makeCrossPool(): GridCrossProblem[] {
   const slots: GridSlot[] = ['top', 'bottom', 'left', 'right', 'center']
   const out: GridCrossProblem[] = []
@@ -118,40 +159,92 @@ const CROSS_POOL = makeCrossPool()
 const SEQ_POOL = makeSeqPool()
 
 /**
- * 生成一局 10 题「🧩 百数表」（6 道百数表十字格挖空 + 4 道等差数列找规律，答案均在 1..99）
+ * 生成一局 10 题「🧩 百数表」（默认 6 道十字格 + 4 道等差数列，答案均在 1..99）
  */
 export function makeGridRound(
   rng: () => number = Math.random,
   count = ROUND_SIZE,
+  missedKeys: readonly string[] = [],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): GridProblem[] {
-  const crossCount = Math.ceil(count * 0.6)
-  const seqCount = count - crossCount
-
-  // 十字格尽量覆盖不同方位（上/下/左/右/中）且中心数不重复
-  const slots: GridSlot[] = shuffle(['top', 'bottom', 'left', 'right', 'center', 'top'], rng)
+  const seedCross: GridCrossProblem[] = []
+  const seedSeq: GridSeqProblem[] = []
   const usedCenters = new Set<number>()
-  const crossPicked: GridCrossProblem[] = []
-  for (const targetSlot of slots.slice(0, crossCount)) {
-    const cand = shuffle(
-      CROSS_POOL.filter((item) => item.missing === targetSlot && !usedCenters.has(item.center)),
-      rng,
-    )[0]
+  const usedSeqKeys = new Set<string>()
+  const seenKey = new Set<string>()
+  const seedCap = Math.min(3, Math.max(1, count - 2))
+
+  for (const raw of missedKeys) {
+    if (seedCross.length + seedSeq.length >= seedCap) break
+    const parsed = parseGridKey(raw)
+    if (!parsed) continue
+    const k = gridKey(parsed)
+    if (seenKey.has(k)) continue
+    seenKey.add(k)
+    if (parsed.kind === 'cross') {
+      usedCenters.add(parsed.center)
+      seedCross.push(parsed)
+    } else {
+      usedSeqKeys.add(`${parsed.step}:${parsed.values[0]}`)
+      seedSeq.push(parsed)
+    }
+  }
+
+  const targetCross =
+    difficulty === 1
+      ? Math.min(count, Math.ceil(count * 0.7))
+      : difficulty === 3
+        ? Math.max(3, Math.floor(count * 0.5))
+        : Math.ceil(count * 0.6)
+  const crossNeed = Math.max(0, targetCross - seedCross.length)
+  const seqNeed = Math.max(0, count - seedCross.length - seedSeq.length - crossNeed)
+
+  const crossSource =
+    difficulty === 1
+      ? CROSS_POOL.filter((item) => item.center <= 49)
+      : difficulty === 3
+        ? CROSS_POOL.filter((item) => item.center >= 42)
+        : CROSS_POOL
+  const slots: GridSlot[] =
+    difficulty === 1
+      ? shuffle(['left', 'right', 'top', 'bottom', 'left', 'right', 'top'], rng)
+      : difficulty === 3
+        ? shuffle(['top', 'bottom', 'center', 'top', 'bottom', 'left', 'right'], rng)
+        : shuffle(['top', 'bottom', 'left', 'right', 'center', 'top'], rng)
+
+  const crossPicked: GridCrossProblem[] = [...seedCross]
+  for (let i = 0; i < crossNeed; i += 1) {
+    const targetSlot = slots[i % slots.length]!
+    const cand =
+      shuffle(
+        crossSource.filter((item) => item.missing === targetSlot && !usedCenters.has(item.center)),
+        rng,
+      )[0] ??
+      shuffle(
+        CROSS_POOL.filter((item) => item.missing === targetSlot && !usedCenters.has(item.center)),
+        rng,
+      )[0]
     if (cand) {
       usedCenters.add(cand.center)
       crossPicked.push(cand)
     }
   }
 
-  // 数列尽量涵盖不同步长
-  const usedSeqKeys = new Set<string>()
-  const seqPicked: GridSeqProblem[] = []
-  for (const item of shuffle([...SEQ_POOL], rng)) {
-    if (seqPicked.length >= seqCount) break
+  const seqSource =
+    difficulty === 1
+      ? SEQ_POOL.filter((item) => item.step === 2 || item.step === 5 || item.step === 10)
+      : difficulty === 3
+        ? SEQ_POOL.filter((item) => item.step < 0 || item.step === 3 || item.step === 5)
+        : SEQ_POOL
+
+  const seqPicked: GridSeqProblem[] = [...seedSeq]
+  for (const item of shuffle([...seqSource, ...SEQ_POOL], rng)) {
+    if (seqPicked.length >= seedSeq.length + seqNeed) break
     const key = `${item.step}:${item.values[0]}`
     if (usedSeqKeys.has(key)) continue
     usedSeqKeys.add(key)
     seqPicked.push(item)
   }
 
-  return shuffle([...crossPicked, ...seqPicked], rng)
+  return shuffle([...crossPicked, ...seqPicked].slice(0, count), rng)
 }

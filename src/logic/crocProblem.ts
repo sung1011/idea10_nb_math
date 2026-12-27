@@ -1,4 +1,11 @@
-import { ROUND_SIZE, shuffle, type Mode, type Op } from './makeProblem'
+import {
+  DEFAULT_DIFFICULTY,
+  ROUND_SIZE,
+  shuffle,
+  type DifficultyLevel,
+  type Mode,
+  type Op,
+} from './makeProblem'
 
 export type CrocSign = '>' | '=' | '<'
 
@@ -57,12 +64,54 @@ export function isCrocProblem(problem: unknown): problem is CrocProblem {
   return rec.answer === compareValues(rec.left.value, rec.right.value)
 }
 
+function sideSig(side: CrocSide): string {
+  return side.kind === 'num' ? `n${side.value}` : `${side.a}${side.op}${side.b}`
+}
+
+function parseSideSig(raw: string): CrocSide | null {
+  const numMatch = /^n(\d{1,2})$/.exec(raw)
+  if (numMatch) {
+    const value = Number(numMatch[1])
+    const side: CrocSide = { kind: 'num', value }
+    return isValidCrocSide(side) ? side : null
+  }
+  const exprMatch = /^(\d{1,2})([+-])(\d{1,2})$/.exec(raw)
+  if (!exprMatch) return null
+  const a = Number(exprMatch[1])
+  const op = exprMatch[2] as Op
+  const b = Number(exprMatch[3])
+  const value = op === '+' ? a + b : a - b
+  const side: CrocSide = { kind: 'expr', a, op, b, value }
+  return isValidCrocSide(side) ? side : null
+}
+
+export function crocKey(problem: CrocProblem): string {
+  return `${sideSig(problem.left)}_${sideSig(problem.right)}`
+}
+
+export function parseCrocKey(key: string): CrocProblem | null {
+  const parts = key.split('_')
+  if (parts.length !== 2) return null
+  const left = parseSideSig(parts[0]!)
+  const right = parseSideSig(parts[1]!)
+  if (!left || !right) return null
+  const problem: CrocProblem = { left, right, answer: compareValues(left.value, right.value) }
+  return isCrocProblem(problem) ? problem : null
+}
+
+function crocMatchesMode(problem: CrocProblem, mode: Mode): boolean {
+  if (mode === 'mix') return true
+  const needOp: Op = mode === 'add' ? '+' : '-'
+  if (problem.left.kind === 'expr' && problem.left.op !== needOp) return false
+  if (problem.right.kind === 'expr' && problem.right.op !== needOp) return false
+  return true
+}
+
 function makeExprForValue(value: number, mode: Mode, rng: () => number): CrocSide {
   const ops: Op[] = []
   if ((mode === 'add' || mode === 'mix') && value >= 2) ops.push('+')
   if ((mode === 'sub' || mode === 'mix') && value <= CROC_MAX - 1) ops.push('-')
   if (ops.length === 0) return { kind: 'num', value }
-
   const op = shuffle(ops, rng)[0]!
   if (op === '+') {
     const aChoices: number[] = []
@@ -76,7 +125,12 @@ function makeExprForValue(value: number, mode: Mode, rng: () => number): CrocSid
   return { kind: 'expr', a, op: '-', b: a - value, value }
 }
 
-function pickValuesForSign(sign: CrocSign, mode: Mode, rng: () => number): [number, number] {
+function pickValuesForSign(
+  sign: CrocSign,
+  mode: Mode,
+  rng: () => number,
+  difficulty: DifficultyLevel,
+): [number, number] {
   if (sign === '=') {
     const minVal = mode === 'add' ? 2 : 1
     const maxVal = mode === 'sub' ? 9 : 10
@@ -85,18 +139,16 @@ function pickValuesForSign(sign: CrocSign, mode: Mode, rng: () => number): [numb
     const val = shuffle(pool, rng)[0]!
     return [val, val]
   }
+  const minGap = difficulty === 1 ? 2 : 1
+  const maxGap = difficulty === 3 ? 2 : 4
   const pairs: [number, number][] = []
   for (let l = CROC_MIN; l <= CROC_MAX; l += 1) {
     for (let r = CROC_MIN; r <= CROC_MAX; r += 1) {
-      if (sign === '>' && l > r && l - r <= 4) pairs.push([l, r])
-      if (sign === '<' && l < r && r - l <= 4) pairs.push([l, r])
+      const diff = sign === '>' ? l - r : r - l
+      if (diff >= minGap && diff <= maxGap) pairs.push([l, r])
     }
   }
   return shuffle(pairs, rng)[0]!
-}
-
-function sideSig(side: CrocSide): string {
-  return side.kind === 'num' ? `n${side.value}` : `${side.a}${side.op}${side.b}`
 }
 
 function problemSig(p: CrocProblem): string {
@@ -108,29 +160,47 @@ export function makeCrocRound(
   mode: Mode = 'mix',
   rng: () => number = Math.random,
   count = ROUND_SIZE,
+  missedKeys: readonly string[] = [],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): CrocProblem[] {
-  const baseSigns: CrocSign[] = ['>', '>', '>', '<', '<', '<', '=', '=']
+  const out: CrocProblem[] = []
+  const seen = new Set<string>()
+  const seedCap = Math.min(3, Math.max(1, count - 2))
+
+  for (const raw of missedKeys) {
+    if (out.length >= seedCap) break
+    const parsed = parseCrocKey(raw)
+    if (!parsed || !crocMatchesMode(parsed, mode)) continue
+    const sig = problemSig(parsed)
+    if (seen.has(sig)) continue
+    seen.add(sig)
+    out.push(parsed)
+  }
+
+  const baseSigns: CrocSign[] =
+    difficulty === 3
+      ? ['>', '>', '>', '<', '<', '<', '=', '=', '=']
+      : ['>', '>', '>', '<', '<', '<', '=', '=']
   const extraPool: CrocSign[] = ['>', '<', '=']
   while (baseSigns.length < count) {
     baseSigns.push(extraPool[Math.floor(rng() * extraPool.length)]!)
   }
-  const signs = shuffle(baseSigns.slice(0, count), rng)
-
-  const out: CrocProblem[] = []
-  const seen = new Set<string>()
+  const need = Math.max(0, count - out.length)
+  const signs = shuffle(baseSigns.slice(0, count), rng).slice(0, need)
 
   for (let i = 0; i < signs.length; i += 1) {
     const targetSign = signs[i]!
     let built: CrocProblem | null = null
 
     for (let tries = 0; tries < 30; tries += 1) {
-      const [lv, rv] = pickValuesForSign(targetSign, mode, rng)
+      const [lv, rv] = pickValuesForSign(targetSign, mode, rng, difficulty)
       const roll = rng()
       let left: CrocSide
       let right: CrocSide
       if (targetSign === '=') {
         left = makeExprForValue(lv, mode, rng)
-        right = roll < 0.45 ? makeExprForValue(rv, mode, rng) : { kind: 'num', value: rv }
+        const bothExprChance = difficulty === 1 ? 0 : difficulty === 3 ? 0.75 : 0.45
+        right = roll < bothExprChance ? makeExprForValue(rv, mode, rng) : { kind: 'num', value: rv }
         if (left.kind === 'num' && right.kind === 'num') {
           left = makeExprForValue(Math.max(2, Math.min(9, lv)), 'mix', rng)
           right = { kind: 'num', value: left.value }
@@ -138,6 +208,17 @@ export function makeCrocRound(
         if (sideSig(left) === sideSig(right)) {
           right = { kind: 'num', value: left.value }
         }
+      } else if (difficulty === 1) {
+        if (roll < 0.5) {
+          left = makeExprForValue(lv, mode, rng)
+          right = { kind: 'num', value: rv }
+        } else {
+          left = { kind: 'num', value: lv }
+          right = makeExprForValue(rv, mode, rng)
+        }
+      } else if (difficulty === 3 && roll < 0.65) {
+        left = makeExprForValue(lv, mode, rng)
+        right = makeExprForValue(rv, mode, rng)
       } else if (roll < 0.42) {
         left = makeExprForValue(lv, mode, rng)
         right = { kind: 'num', value: rv }
@@ -169,5 +250,5 @@ export function makeCrocRound(
     out.push(built)
   }
 
-  return out
+  return shuffle(out, rng)
 }

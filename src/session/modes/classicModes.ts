@@ -26,7 +26,7 @@ import {
   toggleCrocHint,
   type CrocPlay,
 } from '../../logic/crocMove'
-import { makeCrocRound, type CrocSign } from '../../logic/crocProblem'
+import { crocKey, makeCrocRound, parseCrocKey, type CrocSign } from '../../logic/crocProblem'
 import {
   advanceHop,
   arriveFrogNext,
@@ -44,7 +44,12 @@ import {
   type FrogPlay,
 } from '../../logic/frogMove'
 import { makeFrogRound } from '../../logic/frogProblem'
-import { makeNoZeroRound, ROUND_SIZE } from '../../logic/makeProblem'
+import {
+  mistakeTagForCroc,
+  mistakeTagForMath,
+  mistakeTagForTrain,
+} from '../../logic/learningState'
+import { makeNoZeroRound, parseProblemKey, problemKey, RANGE_MAX, ROUND_SIZE } from '../../logic/makeProblem'
 import {
   arriveSeesawNext,
   beginSeesawCheer,
@@ -74,12 +79,23 @@ import {
   TRAIN_HOLD_MS,
   type TrainPlay,
 } from '../../logic/trainMove'
-import { makeTrainRound } from '../../logic/trainProblem'
+import { makeTrainRound, parseTrainKey, trainKey } from '../../logic/trainProblem'
 import { createTimerSlot, type SessionContext } from '../sessionShared'
 
 export function createClassicModes(ctx: SessionContext) {
-  const { state, rng, reducedMotion, sound, sayChinese, cancelSpeech, persistAll, awardSticker } =
-    ctx
+  const {
+    state,
+    rng,
+    reducedMotion,
+    sound,
+    sayChinese,
+    cancelSpeech,
+    persistAll,
+    awardSticker,
+    missedFor,
+    difficultyFor,
+    recordLearning,
+  } = ctx
 
   const seesawTimer = createTimerSlot(ctx.delay, ctx.cancelDelay)
   const bowlTimer = createTimerSlot(ctx.delay, ctx.cancelDelay)
@@ -95,7 +111,7 @@ export function createClassicModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.seesawSticker = id
     state.view = 'seesawComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       seesawRoundsCompleted: state.stats.seesawRoundsCompleted + 1,
       seesawFirstTryCorrect: state.stats.seesawFirstTryCorrect + play.firstTryThisRound,
@@ -103,6 +119,17 @@ export function createClassicModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'seesaw',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: problemKey,
+        isValidKey: (k) => parseProblemKey(k) !== null,
+        mistakeTagOf: mistakeTagForMath,
+      })
+    }
   }
 
   function flushSeesawMove() {
@@ -124,7 +151,7 @@ export function createClassicModes(ctx: SessionContext) {
 
   function startSeesaw() {
     seesawTimer.clear()
-    state.seesaw = createSeesawPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng))
+    state.seesaw = createSeesawPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng, RANGE_MAX, missedFor('seesaw'), difficultyFor('seesaw')))
     state.seesawSticker = ''
     cancelSpeech()
     state.view = 'seesaw'
@@ -235,7 +262,7 @@ export function createClassicModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.bowlSticker = id
     state.view = 'bowlComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       bowlRoundsCompleted: state.stats.bowlRoundsCompleted + 1,
       bowlFirstTryCorrect: state.stats.bowlFirstTryCorrect + play.firstTryThisRound,
@@ -243,6 +270,17 @@ export function createClassicModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'bowl',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: problemKey,
+        isValidKey: (k) => parseProblemKey(k) !== null,
+        mistakeTagOf: mistakeTagForMath,
+      })
+    }
   }
 
   function runBowlIntroDone() {
@@ -296,7 +334,7 @@ export function createClassicModes(ctx: SessionContext) {
 
   function startBowl() {
     bowlTimer.clear()
-    state.bowl = createBowlPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng))
+    state.bowl = createBowlPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng, RANGE_MAX, missedFor('bowl'), difficultyFor('bowl')))
     state.bowlSticker = ''
     cancelSpeech()
     state.view = 'bowl'
@@ -399,7 +437,7 @@ export function createClassicModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.frogSticker = id
     state.view = 'frogComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       frogRoundsCompleted: state.stats.frogRoundsCompleted + 1,
       frogFirstTryCorrect: state.stats.frogFirstTryCorrect + play.firstTryThisRound,
@@ -407,6 +445,17 @@ export function createClassicModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'frog',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: problemKey,
+        isValidKey: (k) => parseProblemKey(k) !== null,
+        mistakeTagOf: mistakeTagForMath,
+      })
+    }
   }
 
   function flushFrogMove() {
@@ -428,7 +477,7 @@ export function createClassicModes(ctx: SessionContext) {
 
   function startFrog() {
     frogTimer.clear()
-    state.frog = createFrogPlay(makeFrogRound(state.mode, rng))
+    state.frog = createFrogPlay(makeFrogRound(state.mode, rng, ROUND_SIZE, missedFor('frog'), difficultyFor('frog')))
     state.frogSticker = ''
     cancelSpeech()
     state.view = 'frog'
@@ -545,7 +594,7 @@ export function createClassicModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.trainSticker = id
     state.view = 'trainComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       trainRoundsCompleted: (state.stats.trainRoundsCompleted ?? 0) + 1,
       trainFirstTryCorrect: (state.stats.trainFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -553,6 +602,17 @@ export function createClassicModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'train',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: trainKey,
+        isValidKey: (k) => parseTrainKey(k) !== null,
+        mistakeTagOf: mistakeTagForTrain,
+      })
+    }
   }
 
   function flushTrainMove() {
@@ -574,7 +634,7 @@ export function createClassicModes(ctx: SessionContext) {
 
   function startTrain() {
     trainTimer.clear()
-    state.train = createTrainPlay(makeTrainRound(rng))
+    state.train = createTrainPlay(makeTrainRound(rng, ROUND_SIZE, missedFor('train'), difficultyFor('train')))
     state.trainSticker = ''
     cancelSpeech()
     state.view = 'train'
@@ -669,7 +729,7 @@ export function createClassicModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.crocSticker = id
     state.view = 'crocComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       crocRoundsCompleted: (state.stats.crocRoundsCompleted ?? 0) + 1,
       crocFirstTryCorrect: (state.stats.crocFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -677,6 +737,17 @@ export function createClassicModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'croc',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: crocKey,
+        isValidKey: (k) => parseCrocKey(k) !== null,
+        mistakeTagOf: mistakeTagForCroc,
+      })
+    }
   }
 
   function flushCrocMove() {
@@ -698,7 +769,7 @@ export function createClassicModes(ctx: SessionContext) {
 
   function startCroc() {
     crocTimer.clear()
-    state.croc = createCrocPlay(makeCrocRound(state.mode, rng))
+    state.croc = createCrocPlay(makeCrocRound(state.mode, rng, ROUND_SIZE, missedFor('croc'), difficultyFor('croc')))
     state.crocSticker = ''
     cancelSpeech()
     state.view = 'croc'
@@ -795,12 +866,12 @@ export function createClassicModes(ctx: SessionContext) {
   function resetOnModeChange() {
     bowlTimer.clear()
     if (state.bowl) {
-      state.bowl = createBowlPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng))
+      state.bowl = createBowlPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng, RANGE_MAX, missedFor('bowl'), difficultyFor('bowl')))
       state.bowlSticker = ''
     }
     crocTimer.clear()
     if (state.croc) {
-      state.croc = createCrocPlay(makeCrocRound(state.mode, rng))
+      state.croc = createCrocPlay(makeCrocRound(state.mode, rng, ROUND_SIZE, missedFor('croc'), difficultyFor('croc')))
       state.crocSticker = ''
     }
   }

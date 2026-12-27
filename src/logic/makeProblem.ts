@@ -18,6 +18,8 @@ export function normalizeRange(raw: unknown): number {
 
 export type Mode = 'add' | 'sub' | 'mix'
 export type Op = '+' | '-'
+export type DifficultyLevel = 1 | 2 | 3
+export const DEFAULT_DIFFICULTY: DifficultyLevel = 2
 
 export type Problem = {
   a: number
@@ -189,6 +191,39 @@ function randomOneForOp(op: Op, max: number, allowZero: boolean, rng: () => numb
   return { a, b, op: '-', answer: a - b }
 }
 
+function matchesDifficulty(problem: Problem, difficulty: DifficultyLevel, max: number): boolean {
+  if (difficulty === 2) return true
+  const top = Math.max(problem.a, problem.b, problem.answer)
+  if (difficulty === 1) {
+    if (max <= 10) {
+      return top <= Math.max(5, Math.ceil(max * 0.7))
+    }
+    const easyCap = Math.max(10, Math.ceil(max * 0.7))
+    if (top > easyCap) return false
+    if (problem.op === '+') return (problem.a % 10) + (problem.b % 10) < 10
+    return (problem.a % 10) >= (problem.b % 10)
+  }
+  // difficulty === 3
+  if (isZeroRelated(problem)) return false
+  if (max <= 10) {
+    return top >= Math.min(max, 7) && problem.a >= 2 && problem.b >= 2 && problem.answer >= 2
+  }
+  if (top < 11) return false
+  if (problem.op === '+') return (problem.a % 10) + (problem.b % 10) >= 10
+  return (problem.a % 10) < (problem.b % 10)
+}
+
+function preferPoolByDifficulty(
+  pool: readonly Problem[],
+  count: number,
+  difficulty: DifficultyLevel,
+  max: number,
+): Problem[] {
+  if (difficulty === 2) return [...pool]
+  const preferred = pool.filter((item) => matchesDifficulty(item, difficulty, max))
+  return preferred.length >= Math.max(count, 4) ? preferred : [...pool]
+}
+
 /** 大范围（如 N > 30 直至 999）O(count) 按需拒绝采样，避免构造百万级候选数组。 */
 function sampleLargeRange(
   mode: Mode,
@@ -197,6 +232,7 @@ function sampleLargeRange(
   max: number,
   allowZero: boolean,
   seeds: readonly Problem[],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): Problem[] {
   const out: Problem[] = []
   const seen = new Set<string>()
@@ -215,11 +251,13 @@ function sampleLargeRange(
   }
 
   const pushUnique = (op: Op) => {
+    const sampleMax = difficulty === 1 ? Math.max(10, Math.ceil(max * 0.65)) : max
     for (let tries = 0; tries < 400; tries += 1) {
-      const canZero = allowZero && zeros < 1 && rng() < 0.08
-      const candidate = randomOneForOp(op, max, canZero, rng)
+      const canZero = allowZero && difficulty !== 3 && zeros < 1 && rng() < 0.08
+      const candidate = randomOneForOp(op, tries < 180 ? sampleMax : max, canZero, rng)
       const key = problemKey(candidate)
       if (seen.has(key)) continue
+      if (tries < 140 && !matchesDifficulty(candidate, difficulty, max)) continue
       if (isZeroRelated(candidate)) {
         if (!allowZero || zeros >= 1) continue
         zeros += 1
@@ -301,16 +339,19 @@ export function makeRound(
   range = RANGE_MAX,
   allowZero = true,
   missedKeys: readonly string[] = [],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): Problem[] {
   const max = normalizeRange(range)
   const seeds = selectMissedSeeds(missedKeys, mode, max, allowZero, count)
 
   if (max > FAST_SAMPLE_THRESHOLD) {
-    return sampleLargeRange(mode, count, rng, max, allowZero, seeds)
+    return sampleLargeRange(mode, count, rng, max, allowZero, seeds, difficulty)
   }
 
-  const adds = allowZero ? allAddProblems(max) : allAddProblems(max).filter((item) => !isZeroRelated(item))
-  const subs = allowZero ? allSubProblems(max) : allSubProblems(max).filter((item) => !isZeroRelated(item))
+  const baseAdds = allowZero ? allAddProblems(max) : allAddProblems(max).filter((item) => !isZeroRelated(item))
+  const baseSubs = allowZero ? allSubProblems(max) : allSubProblems(max).filter((item) => !isZeroRelated(item))
+  const adds = preferPoolByDifficulty(baseAdds, mode === 'mix' ? Math.ceil(count / 2) : count, difficulty, max)
+  const subs = preferPoolByDifficulty(baseSubs, mode === 'mix' ? Math.ceil(count / 2) : count, difficulty, max)
 
   if (seeds.length === 0) {
     if (mode === 'add' || mode === 'sub') {
@@ -367,9 +408,13 @@ export function makeRound(
   const remainPool = fullPool.filter((item) => !pickedKeys.has(problemKey(item)))
   const needed = count - picked.length
   if (needed <= 0) return shuffle(picked.slice(0, count), rng)
+  const fallbackPool = (mode === 'add' ? baseAdds : mode === 'sub' ? baseSubs : [...baseAdds, ...baseSubs]).filter(
+    (item) => !pickedKeys.has(problemKey(item)),
+  )
+  const sourcePool = remainPool.length >= needed ? remainPool : fallbackPool
   const rest = allowZero
-    ? sampleWithZeroCap(remainPool, needed, rng, usedZero)
-    : sampleUnique(remainPool, needed, rng)
+    ? sampleWithZeroCap(sourcePool, needed, rng, usedZero)
+    : sampleUnique(sourcePool, needed, rng)
   return shuffle([...picked, ...rest], rng)
 }
 
@@ -380,8 +425,9 @@ export function makeNoZeroRound(
   rng: () => number = Math.random,
   range = RANGE_MAX,
   missedKeys: readonly string[] = [],
+  difficulty: DifficultyLevel = DEFAULT_DIFFICULTY,
 ): Problem[] {
-  return makeRound(mode, count, rng, range, false, missedKeys)
+  return makeRound(mode, count, rng, range, false, missedKeys, difficulty)
 }
 
 export function parseInput(raw: string): number | null {

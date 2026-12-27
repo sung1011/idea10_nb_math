@@ -71,6 +71,8 @@ export type SaveData = {
   soundEnabled?: boolean
   /** 家长开启「柔和动画」：全局关闭动效（等同系统减少动态效果） */
   calmMotion?: boolean
+  /** 自适应难度：缺省开启，显式 false 时固定标准难度 */
+  adaptiveEnabled?: boolean
   /** 每日轮数提醒（3/5/8/10），缺省为不限 */
   dailyLimit?: DailyLimit
   play: PlaySnapshot | null
@@ -294,6 +296,7 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     ...(missedKeys.length > 0 ? { missedKeys } : {}),
     ...(rec.soundEnabled === false ? { soundEnabled: false } : {}),
     ...(rec.calmMotion === true ? { calmMotion: true } : {}),
+    ...(rec.adaptiveEnabled === false ? { adaptiveEnabled: false } : {}),
     ...(isDailyLimit(rec.dailyLimit) ? { dailyLimit: rec.dailyLimit } : {}),
   }
 }

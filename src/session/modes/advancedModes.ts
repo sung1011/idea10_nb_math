@@ -9,7 +9,7 @@ import {
   toggleClockHint,
   type ClockPlay,
 } from '../../logic/clockMove'
-import { formatClockChinese, makeClockRound, type ClockFilter } from '../../logic/clockProblem'
+import { clockKey, formatClockChinese, makeClockRound, parseClockKey, type ClockFilter } from '../../logic/clockProblem'
 import {
   arriveDigitalNext,
   chooseDigitalTime,
@@ -20,7 +20,7 @@ import {
   toggleDigitalHint,
   type DigitalPlay,
 } from '../../logic/digitalMove'
-import { makeDigitalRound } from '../../logic/digitalProblem'
+import { digitalKey, makeDigitalRound, parseDigitalKey } from '../../logic/digitalProblem'
 import {
   arriveGridNext,
   confirmGrid,
@@ -34,7 +34,15 @@ import {
   toggleGridHint,
   type GridPlay,
 } from '../../logic/gridMove'
-import { makeGridRound } from '../../logic/gridProblem'
+import { gridKey, makeGridRound, parseGridKey } from '../../logic/gridProblem'
+import {
+  mistakeTagForClock,
+  mistakeTagForDigital,
+  mistakeTagForGrid,
+  mistakeTagForShop,
+  mistakeTagForSquirrel,
+  mistakeTagForTenbox,
+} from '../../logic/learningState'
 import { ROUND_SIZE, type Mode } from '../../logic/makeProblem'
 import {
   addShopCoin,
@@ -51,7 +59,7 @@ import {
   undoShopCoin,
   type ShopPlay,
 } from '../../logic/shopMove'
-import { makeShopRound, shopItemOf, type ShopCoin, type ShopFilter } from '../../logic/shopProblem'
+import { makeShopRound, parseShopKey, shopItemOf, shopKey, type ShopCoin, type ShopFilter } from '../../logic/shopProblem'
 import { zhCount } from '../../logic/speakTask'
 import {
   arriveSquirrelNext,
@@ -66,7 +74,7 @@ import {
   toggleSquirrelHint,
   type SquirrelPlay,
 } from '../../logic/squirrelMove'
-import { makeSquirrelRound } from '../../logic/squirrelProblem'
+import { makeSquirrelRound, parseSquirrelKey, squirrelSignature } from '../../logic/squirrelProblem'
 import {
   arriveTenboxNext,
   confirmTenbox,
@@ -79,11 +87,22 @@ import {
   toggleTenboxHint,
   type TenboxPlay,
 } from '../../logic/tenboxMove'
-import { makeTenboxRound } from '../../logic/tenboxProblem'
+import { makeTenboxRound, parseTenboxKey, tenboxSignature } from '../../logic/tenboxProblem'
 import { createTimerSlot, type SessionContext } from '../sessionShared'
 
 export function createAdvancedModes(ctx: SessionContext) {
-  const { state, rng, sound, sayChinese, cancelSpeech, persistAll, awardSticker } = ctx
+  const {
+    state,
+    rng,
+    sound,
+    sayChinese,
+    cancelSpeech,
+    persistAll,
+    awardSticker,
+    missedFor,
+    difficultyFor,
+    recordLearning,
+  } = ctx
 
   const squirrelTimer = createTimerSlot(ctx.delay, ctx.cancelDelay)
   const tenboxTimer = createTimerSlot(ctx.delay, ctx.cancelDelay)
@@ -100,7 +119,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.squirrelSticker = id
     state.view = 'squirrelComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       squirrelRoundsCompleted: (state.stats.squirrelRoundsCompleted ?? 0) + 1,
       squirrelFirstTryCorrect: (state.stats.squirrelFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -108,6 +127,17 @@ export function createAdvancedModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'squirrel',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: squirrelSignature,
+        isValidKey: (k) => parseSquirrelKey(k) !== null,
+        mistakeTagOf: mistakeTagForSquirrel,
+      })
+    }
   }
 
   function flushSquirrelMove() {
@@ -129,7 +159,7 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startSquirrel() {
     squirrelTimer.clear()
-    state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng))
+    state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng, ROUND_SIZE, missedFor('squirrel'), difficultyFor('squirrel')))
     state.squirrelSticker = ''
     cancelSpeech()
     state.view = 'squirrel'
@@ -241,7 +271,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.tenboxSticker = id
     state.view = 'tenboxComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       tenboxRoundsCompleted: (state.stats.tenboxRoundsCompleted ?? 0) + 1,
       tenboxFirstTryCorrect: (state.stats.tenboxFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -249,6 +279,17 @@ export function createAdvancedModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'tenbox',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: tenboxSignature,
+        isValidKey: (k) => parseTenboxKey(k) !== null,
+        mistakeTagOf: mistakeTagForTenbox,
+      })
+    }
   }
 
   function flushTenboxMove() {
@@ -270,7 +311,7 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startTenbox() {
     tenboxTimer.clear()
-    state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng))
+    state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng, ROUND_SIZE, missedFor('tenbox'), difficultyFor('tenbox')))
     state.tenboxSticker = ''
     cancelSpeech()
     state.view = 'tenbox'
@@ -373,7 +414,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.clockSticker = id
     state.view = 'clockComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       clockRoundsCompleted: (state.stats.clockRoundsCompleted ?? 0) + 1,
       clockFirstTryCorrect: (state.stats.clockFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -381,6 +422,17 @@ export function createAdvancedModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'clock',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: (problem) => clockKey(problem.target),
+        isValidKey: (k) => parseClockKey(k) !== null,
+        mistakeTagOf: mistakeTagForClock,
+      })
+    }
   }
 
   function flushClockMove() {
@@ -402,7 +454,7 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startClock() {
     clockTimer.clear()
-    state.clock = createClockPlay(makeClockRound(rng, ROUND_SIZE, state.clockFilter))
+    state.clock = createClockPlay(makeClockRound(rng, ROUND_SIZE, state.clockFilter, missedFor('clock'), difficultyFor('clock')))
     state.clockSticker = ''
     cancelSpeech()
     state.view = 'clock'
@@ -500,7 +552,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.digitalSticker = id
     state.view = 'digitalComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       digitalRoundsCompleted: (state.stats.digitalRoundsCompleted ?? 0) + 1,
       digitalFirstTryCorrect: (state.stats.digitalFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -508,6 +560,17 @@ export function createAdvancedModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'digital',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: (problem) => digitalKey(problem.target),
+        isValidKey: (k) => parseDigitalKey(k) !== null,
+        mistakeTagOf: mistakeTagForDigital,
+      })
+    }
   }
 
   function flushDigitalMove() {
@@ -529,7 +592,7 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startDigital() {
     digitalTimer.clear()
-    state.digital = createDigitalPlay(makeDigitalRound(rng))
+    state.digital = createDigitalPlay(makeDigitalRound(rng, ROUND_SIZE, missedFor('digital'), difficultyFor('digital')))
     state.digitalSticker = ''
     cancelSpeech()
     state.view = 'digital'
@@ -607,7 +670,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.shopSticker = id
     state.view = 'shopComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       shopRoundsCompleted: (state.stats.shopRoundsCompleted ?? 0) + 1,
       shopFirstTryCorrect: (state.stats.shopFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -615,6 +678,17 @@ export function createAdvancedModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'shop',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: shopKey,
+        isValidKey: (k) => parseShopKey(k) !== null,
+        mistakeTagOf: mistakeTagForShop,
+      })
+    }
   }
 
   function flushShopMove() {
@@ -636,7 +710,7 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startShop() {
     shopTimer.clear()
-    state.shop = createShopPlay(makeShopRound(rng, ROUND_SIZE, state.shopFilter))
+    state.shop = createShopPlay(makeShopRound(rng, ROUND_SIZE, state.shopFilter, missedFor('shop'), difficultyFor('shop')))
     state.shopSticker = ''
     cancelSpeech()
     state.view = 'shop'
@@ -769,7 +843,7 @@ export function createAdvancedModes(ctx: SessionContext) {
     const { id, unlocked, stickerCounts } = awardSticker()
     state.gridSticker = id
     state.view = 'gridComplete'
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       gridRoundsCompleted: (state.stats.gridRoundsCompleted ?? 0) + 1,
       gridFirstTryCorrect: (state.stats.gridFirstTryCorrect ?? 0) + play.firstTryThisRound,
@@ -777,6 +851,17 @@ export function createAdvancedModes(ctx: SessionContext) {
       unlockedStickers: unlocked,
       stickerCounts,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'grid',
+        problems: play.problems,
+        wrongOnce: play.wrongOnce,
+        firstTry: play.firstTryThisRound,
+        keyOf: gridKey,
+        isValidKey: (k) => parseGridKey(k) !== null,
+        mistakeTagOf: mistakeTagForGrid,
+      })
+    }
   }
 
   function flushGridMove() {
@@ -798,7 +883,7 @@ export function createAdvancedModes(ctx: SessionContext) {
 
   function startGrid() {
     gridTimer.clear()
-    state.grid = createGridPlay(makeGridRound(rng))
+    state.grid = createGridPlay(makeGridRound(rng, ROUND_SIZE, missedFor('grid'), difficultyFor('grid')))
     state.gridSticker = ''
     cancelSpeech()
     state.view = 'grid'
@@ -927,12 +1012,12 @@ export function createAdvancedModes(ctx: SessionContext) {
   function resetOnModeChange() {
     squirrelTimer.clear()
     if (state.squirrel) {
-      state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng))
+      state.squirrel = createSquirrelPlay(makeSquirrelRound(state.mode, rng, ROUND_SIZE, missedFor('squirrel'), difficultyFor('squirrel')))
       state.squirrelSticker = ''
     }
     tenboxTimer.clear()
     if (state.tenbox) {
-      state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng))
+      state.tenbox = createTenboxPlay(makeTenboxRound(state.mode, rng, ROUND_SIZE, missedFor('tenbox'), difficultyFor('tenbox')))
       state.tenboxSticker = ''
     }
   }

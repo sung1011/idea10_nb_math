@@ -11,6 +11,18 @@ import {
   type DailyLimit,
 } from '../logic/dailyPlay'
 import {
+  buildLearningReport,
+  clearLearning,
+  difficultyFor as learningDifficultyFor,
+  emptyLearning,
+  missedFor as learningMissedFor,
+  mistakeTagForMath,
+  readLearning,
+  recordLearningRound,
+  updateKeyPool,
+  writeLearning,
+} from '../logic/learningState'
+import {
   BOWL_BOUNCE_MS,
   BOWL_CELEBRATE_MS,
   BOWL_COVER_MS,
@@ -30,6 +42,7 @@ import {
   makeRound,
   normalizeRange,
   practiceInputMaxLen,
+  problemKey,
   RANGE_LIMIT,
   ROUND_SIZE,
   updateMissedKeys,
@@ -66,7 +79,7 @@ import {
 import { createAdvancedModes } from './modes/advancedModes'
 import { createClassicModes } from './modes/classicModes'
 import { dispatchSessionKeydown } from './sessionKeyboard'
-import type { SessionContext } from './sessionShared'
+import type { RecordRoundLearningInput, SessionContext } from './sessionShared'
 import {
   buildPlaySnapshot,
   hasBusyProgress,
@@ -166,6 +179,7 @@ export function createAppSession(
   const reducedMotion = () => state.stats.calmMotion === true || systemReducedMotion()
   const loaded = loadSave(storage)
   const initialDaily = readDaily(storage, localDateKey(now()))
+  let learning = readLearning(storage, now())
   let hydrated = false
 
   const synthOf = () =>
@@ -213,6 +227,10 @@ export function createAppSession(
     todayRounds: initialDaily.rounds,
     restUnlocked: initialDaily.unlocked,
     restPrompt: false,
+    learningReport: buildLearningReport(learning, now(), {
+      practiceMissedCount: loaded.data.missedKeys?.length ?? 0,
+      adaptiveEnabled: loaded.data.adaptiveEnabled !== false,
+    }),
     seesaw: null,
     bowl: null,
     frog: null,
@@ -241,6 +259,53 @@ export function createAppSession(
     })
   }
 
+  function refreshLearningReport() {
+    state.learningReport = buildLearningReport(learning, now(), {
+      practiceMissedCount: state.stats.missedKeys?.length ?? 0,
+      adaptiveEnabled: state.stats.adaptiveEnabled !== false,
+    })
+  }
+
+  function missedFor(kind: PlayKind): readonly string[] {
+    if (kind === 'practice') return state.stats.missedKeys ?? []
+    return learningMissedFor(learning, kind)
+  }
+
+  function difficultyFor(kind: PlayKind) {
+    return learningDifficultyFor(learning, kind, state.stats.adaptiveEnabled !== false)
+  }
+
+  function recordLearning<T>(input: RecordRoundLearningInput<T>) {
+    const mistakeTags: string[] = []
+    for (let i = 0; i < input.problems.length; i += 1) {
+      if (input.wrongOnce[i] && input.problems[i] !== undefined) {
+        mistakeTags.push(input.mistakeTagOf(input.problems[i]!))
+      }
+    }
+    const nextMissed =
+      input.updateMissedInStore === false
+        ? undefined
+        : updateKeyPool(
+            learningMissedFor(learning, input.kind),
+            input.problems,
+            input.wrongOnce,
+            input.keyOf,
+            input.isValidKey,
+          )
+    learning = recordLearningRound(learning, {
+      kind: input.kind,
+      nowMs: now(),
+      questions: input.problems.length,
+      firstTry: input.firstTry,
+      wrongOnce: input.wrongOnce,
+      mistakeTags,
+      nextMissed,
+      adaptiveEnabled: state.stats.adaptiveEnabled !== false,
+    })
+    writeLearning(storage, learning)
+    refreshLearningReport()
+  }
+
   function makePracticeRound(mode: Mode = state.mode) {
     return makeRound(
       mode,
@@ -249,6 +314,7 @@ export function createAppSession(
       normalizeRange(state.stats.rangeMax),
       true,
       state.stats.missedKeys ?? [],
+      difficultyFor('practice'),
     )
   }
 
@@ -403,6 +469,15 @@ export function createAppSession(
     sound.play('tap')
   }
 
+  function setAdaptiveEnabled(enabled: boolean) {
+    persistAll({
+      ...state.stats,
+      adaptiveEnabled: enabled ? undefined : false,
+    })
+    refreshLearningReport()
+    sound.play('tap')
+  }
+
   function finishRound() {
     if (state.settled) return
     state.settled = true
@@ -414,7 +489,7 @@ export function createAppSession(
     state.stickerId = id
     state.view = 'complete'
     const missedKeys = updateMissedKeys(state.stats.missedKeys ?? [], state.problems, state.wrongOnce)
-    persistAll({
+    const ok = persistAll({
       ...state.stats,
       mode: state.mode,
       roundsCompleted: state.stats.roundsCompleted + 1,
@@ -425,6 +500,17 @@ export function createAppSession(
       stickerCounts,
       missedKeys,
     })
+    if (ok) {
+      recordLearning({
+        kind: 'practice',
+        problems: state.problems,
+        wrongOnce: state.wrongOnce,
+        firstTry: state.firstTryThisRound,
+        keyOf: problemKey,
+        mistakeTagOf: mistakeTagForMath,
+        updateMissedInStore: false,
+      })
+    }
   }
 
   const ctx: SessionContext = {
@@ -438,6 +524,9 @@ export function createAppSession(
     cancelSpeech,
     persistAll,
     awardSticker,
+    missedFor,
+    difficultyFor,
+    recordLearning,
     flushAllMoves: () => {
       cancelSpeech()
       classic.flushAll()
@@ -576,6 +665,7 @@ export function createAppSession(
     state.resetConfirming = false
     state.restPrompt = false
     syncDaily()
+    refreshLearningReport()
     state.view = 'settings'
     persistAll()
   }
@@ -714,6 +804,8 @@ export function createAppSession(
     }
     clearAcked(storage)
     clearDaily(storage)
+    clearLearning(storage)
+    learning = emptyLearning()
     state.todayRounds = 0
     state.restUnlocked = false
     state.restPrompt = false
@@ -722,6 +814,7 @@ export function createAppSession(
     state.writable = true
     state.storageMessage = ''
     state.stats = { ...DEFAULT_SAVE }
+    refreshLearningReport()
     state.clockFilter = 'mix'
     state.shopFilter = 'mix'
     state.resetConfirming = false
@@ -824,6 +917,7 @@ export function createAppSession(
     playAlbumTap,
     setSoundEnabled,
     setCalmMotion,
+    setAdaptiveEnabled,
     setDailyLimit,
     dismissRest,
     unlockRest,
